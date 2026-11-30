@@ -9878,6 +9878,25 @@ _pentax_wait_for_idle (PTPParams *params, PentaxConditions *conditions)
 	return GP_ERROR_TIMEOUT;
 }
 
+/* Name the capability bit a write was refused on.  Without this, every refusal
+ * below reports the same bare GP_ERROR_NOT_SUPPORTED (-6), which is
+ * indistinguishable from the camera's own PTP_RC_NotSupported -- so "other value
+ * settings failed" cannot be attributed per property even with mlog/clog in hand.
+ * Measured on a K-1 II: exposurecompensation returned -6 and nothing recorded
+ * whether that was our gate refusing or the body refusing.  19 of 28
+ * _put_Pentax_* paths return -6 with no log line at all. */
+static const char *
+pentax_change_bit_name (uint32_t change_bit)
+{
+	switch (change_bit) {
+	case PENTAX_CONDITION_CAN_CHANGE_AV: return "AV-changeable";
+	case PENTAX_CONDITION_CAN_CHANGE_TV: return "Tv-changeable";
+	case PENTAX_CONDITION_CAN_CHANGE_SV: return "Sv-changeable";
+	case PENTAX_CONDITION_CAN_CHANGE_XV: return "Xv-changeable";
+	default: return "unknown-bit";
+	}
+}
+
 static int
 _pentax_exposure_write_preflight (PTPParams *params, uint32_t change_bit,
 	PentaxConditions *conditions)
@@ -9886,8 +9905,18 @@ _pentax_exposure_write_preflight (PTPParams *params, uint32_t change_bit,
 
 	if (result < GP_OK)
 		return result;
-	if (!(conditions->capability_flags & change_bit))
+	if (!(conditions->capability_flags & change_bit)) {
+		const char *mode_name = pentax_exposure_mode_name (
+			conditions->exposure_mode);
+
+		GP_LOG_E ("pentax-write: refusing write; body reports %s=no "
+			"(exposure mode %u/%s, capability flags 0x%08x)",
+			pentax_change_bit_name (change_bit),
+			conditions->exposure_mode,
+			mode_name ? mode_name : "unmeasured code",
+			conditions->capability_flags);
 		return GP_ERROR_NOT_SUPPORTED;
+	}
 	return GP_OK;
 }
 
