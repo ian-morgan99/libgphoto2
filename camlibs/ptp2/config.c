@@ -15726,6 +15726,66 @@ have_config_entry (Camera *camera, const struct submenu *entry)
 		(!entry->propid && have_prop (camera, entry->vendorid, entry->type));
 }
 
+/* Callers commonly pass a section-qualified widget path such as
+ * "/main/imgsettings/iso" -- the form gphoto2's own tooling reports for a
+ * configuration -- but the single-widget paths below compare the requested name
+ * against a bare submenu name ("iso").  A qualified name therefore matches
+ * nothing, and instead of one descriptor fetch the whole tree gets walked.
+ * These helpers read such a path apart; anything that is not a "/main/..." path
+ * is left alone, so callers that pass bare names behave exactly as before. */
+
+/* Is this a "/main/<section>/<leaf>" widget path? */
+static int
+_confname_is_path (const char *confname)
+{
+	const char *slash;
+
+	if (!confname || strncmp (confname, "/main/", 6))
+		return 0;
+	slash = strrchr (confname + 6, '/');
+	/* Needs a non-empty section and a non-empty leaf. */
+	return slash && (slash > confname + 6) && slash[1];
+}
+
+/* The leaf component of a widget path, or the name itself when it is not one. */
+static const char *
+_confname_leaf (const char *confname)
+{
+	const char *slash;
+
+	if (!_confname_is_path (confname))
+		return confname;
+	slash = strrchr (confname + 6, '/');
+	return slash + 1;
+}
+
+/* Does menu_name name the section this request asks for?  A request that is not a
+ * widget path answers yes for every menu, as before.  Honouring the section matters
+ * because several menus carry rows with the same leaf name -- ignoring it would let a
+ * mistyped path silently resolve to a different property. */
+static int
+_confname_section_matches (const char *confname, const char *menu_name)
+{
+	const char *slash;
+	size_t	len;
+
+	if (!_confname_is_path (confname))
+		return 1;
+	slash = strrchr (confname + 6, '/');
+	len = slash - (confname + 6);
+	if (!menu_name || strlen (menu_name) != len)
+		return 0;
+	return !strncmp (menu_name, confname + 6, len);
+}
+
+/* Does this submenu entry answer the requested name? */
+static int
+_confname_matches (const char *confname, const char *menu_name, const char *entry_name)
+{
+	return _confname_section_matches (confname, menu_name) &&
+		!strcmp (_confname_leaf (confname), entry_name);
+}
+
 /*
  * Can do 3 things:
  * - get the whole widget dialog tree (confname = NULL, list = NULL, widget = rootwidget)
@@ -15836,7 +15896,7 @@ _get_config (Camera *camera, const char *confname, CameraWidget **outwidget, Cam
 				) {
 					PTPDevicePropDesc	dpd;
 
-					if ((mode == MODE_SINGLE_GET) && strcmp (cursub->name, confname))
+					if ((mode == MODE_SINGLE_GET) && !_confname_matches (confname, menus[menuno].name, cursub->name))
 						continue;
 
 					if (mode == MODE_GET) {
@@ -15898,7 +15958,7 @@ _get_config (Camera *camera, const char *confname, CameraWidget **outwidget, Cam
 					if (	((cursub->type & 0x7000) != 0x1000) ||
 						 ptp_operation_issupported(params, cursub->type)
 					) {
-						if ((mode == MODE_SINGLE_GET) && strcmp (cursub->name, confname))
+						if ((mode == MODE_SINGLE_GET) && !_confname_matches (confname, menus[menuno].name, cursub->name))
 							continue;
 						if (mode == MODE_LIST) {
 							gp_list_append (list, cursub->name, NULL);
@@ -15934,7 +15994,7 @@ _get_config (Camera *camera, const char *confname, CameraWidget **outwidget, Cam
 			if (have_eos_prop(params,cursub->vendorid,cursub->propid)) {
 				PTPDevicePropDesc	dpd;
 
-				if ((mode == MODE_SINGLE_GET) && strcmp (cursub->name, confname))
+				if ((mode == MODE_SINGLE_GET) && !_confname_matches (confname, menus[menuno].name, cursub->name))
 					continue;
 				if (mode == MODE_LIST) {
 					gp_list_append (list, cursub->name, NULL);
@@ -15965,7 +16025,7 @@ _get_config (Camera *camera, const char *confname, CameraWidget **outwidget, Cam
 			if (have_sigma_prop(params,cursub->vendorid,cursub->propid)) {
 				PTPDevicePropDesc	dpd;
 
-				if ((mode == MODE_SINGLE_GET) && strcmp (cursub->name, confname))
+				if ((mode == MODE_SINGLE_GET) && !_confname_matches (confname, menus[menuno].name, cursub->name))
 					continue;
 				if (mode == MODE_LIST) {
 					gp_list_append (list, cursub->name, NULL);
@@ -16024,7 +16084,7 @@ _get_config (Camera *camera, const char *confname, CameraWidget **outwidget, Cam
 #endif
 
 		sprintf(buf,"%04x", propid);
-		if ((mode == MODE_SINGLE_GET) && strcmp (buf, confname))
+		if ((mode == MODE_SINGLE_GET) && !_confname_matches (confname, "other", buf))
 			continue;
 		if (mode == MODE_LIST) {
 			gp_list_append (list, buf, NULL);
@@ -16253,7 +16313,7 @@ _has_better_matching_property(unsigned int menuno, unsigned int submenuno, PTPDe
 
 			if (	propid == cursub->propid ||
 				((cursub->propid == 0) && cursub->type == propid)) {
-				if ((mode == MODE_SINGLE_SET) && strcmp (confname, cursub->name))
+				if ((mode == MODE_SINGLE_SET) && !_confname_matches (confname, menus[menuno].name, cursub->name))
 					continue;
 
 				if (cursub->type == dpd->DataType)
@@ -16343,7 +16403,7 @@ _set_config (Camera *camera, const char *confname, CameraWidget *window, GPConte
 			}
 
 			if (have_config_entry (camera, cursub)) {
-				if ((mode == MODE_SINGLE_SET) && strcmp (confname, cursub->name))
+				if ((mode == MODE_SINGLE_SET) && !_confname_matches (confname, menus[menuno].name, cursub->name))
 					continue;
 
 				GP_LOG_D ("Setting property '%s' / 0x%04x", cursub->label, cursub->propid );
@@ -16405,7 +16465,7 @@ _set_config (Camera *camera, const char *confname, CameraWidget *window, GPConte
 			if (have_eos_prop(params,cursub->vendorid,cursub->propid)) {
 				PTPDevicePropDesc	dpd;
 
-				if ((mode == MODE_SINGLE_SET) && strcmp (confname, cursub->name))
+				if ((mode == MODE_SINGLE_SET) && !_confname_matches (confname, menus[menuno].name, cursub->name))
 					continue;
 				if ((cursub->propid & 0x7000) == 0x5000) {
 					GP_LOG_D ("Setting property '%s' / 0x%04x", cursub->label, cursub->propid);
@@ -16443,7 +16503,7 @@ _set_config (Camera *camera, const char *confname, CameraWidget *window, GPConte
 			if (have_sigma_prop(params,cursub->vendorid,cursub->propid)) {
 				PTPDevicePropDesc	dpd; /* fake, unused here for now */
 
-				if ((mode == MODE_SINGLE_SET) && strcmp (confname, cursub->name))
+				if ((mode == MODE_SINGLE_SET) && !_confname_matches (confname, menus[menuno].name, cursub->name))
 					continue;
 				gp_widget_set_changed (widget, FALSE); /* clear flag */
 				GP_LOG_D ("Setting property '%s' / 0x%04x", cursub->label, cursub->propid);
@@ -16472,7 +16532,7 @@ _set_config (Camera *camera, const char *confname, CameraWidget *window, GPConte
 
 		if (mode == MODE_SINGLE_SET) {
 			sprintf(buf,"%04x", propid);
-			if (strcmp (confname, buf))
+			if (!_confname_matches (confname, "other", buf))
 				continue;
 		}
 		label = (char*)ptp_get_property_description(params, propid);

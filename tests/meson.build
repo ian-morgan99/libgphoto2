@@ -261,6 +261,24 @@ test(
   env: gp_test_env,
 )
 
+# Regression test for section-qualified configuration names (#369/#389). Same fixture
+# approach as the alias test: dlopen the built ptp2 camlib and call the public
+# get/set_single_config entry points with pre-seeded PTP state. Name matching happens
+# before any request is sent, so an offline fixture covers it exactly -- and a lookup
+# that visits a menu entry it should have skipped shows up as an unexpected write.
+test_pentax_config_name_path_exe = executable(
+  'test-pentax-config-name-path',
+  'test-pentax-config-name-path.c',
+  include_directories: [include_directories('../camlibs/ptp2'), include_directories('..')],
+  dependencies: [ libgphoto2_dep ],
+)
+
+test(
+  'test-pentax-config-name-path',
+  test_pentax_config_name_path_exe,
+  env: gp_test_env,
+)
+
 # pentaxpclvkeep is a GP_WIDGET_TOGGLE consumed as an int (issue #141 review):
 # drive the real get/set_single_config path and prove the toggle round-trips.
 test_pentax_keep_live_view_toggle_exe = executable(
