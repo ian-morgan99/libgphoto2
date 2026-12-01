@@ -401,3 +401,16 @@ test(
     meson.project_source_root() / 'camlibs/ptp2/config.c',
   ],
 )
+
+# Source-contract regression for the K-1 II capture-delivery wedge: every return
+# after CHECK_INIT must run CAMERA_UNUSED (or CR), because a leaked pc->used makes
+# every guarded entry point return GP_ERROR_CAMERA_BUSY (-110) for the rest of the
+# session. gp_camera_get_extra_capture_files leaked on both paths; it runs after
+# every capture, so delivery and all later control calls were refused forever.
+test(
+  'test-camera-used-contract',
+  python,
+  args: [
+    files('test-camera-used-contract.py'),
+  ],
+)

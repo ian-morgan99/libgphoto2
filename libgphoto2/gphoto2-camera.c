@@ -1365,16 +1365,29 @@ int
 gp_camera_get_extra_capture_files (Camera *camera, CameraFilePath *paths,
 				      int max_count, int *count)
 {
+	int			result;
+
 	C_PARAMS (camera);
 	CHECK_INIT (camera, NULL);
 
+	/* CHECK_INIT incremented pc->used. Both exits below must run CAMERA_UNUSED or
+	 * the counter stays non-zero permanently, after which every guarded entry point
+	 * (capture, get_config, set_config, wait_for_event, ...) returns
+	 * GP_ERROR_CAMERA_BUSY immediately and forever. This function is called after
+	 * each capture to report dual-format companions, so the leak fired on the normal
+	 * path: the exposure succeeded, its files existed on the camera, and delivery
+	 * plus every later control call were refused with -110 for the rest of the
+	 * session. */
 	if (!camera->functions->get_extra_capture_files) {
 		if (count)
 			*count = 0;
+		CAMERA_UNUSED (camera, NULL);
 		return GP_ERROR_NOT_SUPPORTED;
 	}
-	return camera->functions->get_extra_capture_files (camera, paths,
+	result = camera->functions->get_extra_capture_files (camera, paths,
 		max_count, count);
+	CAMERA_UNUSED (camera, NULL);
+	return result;
 }
 
 /**
