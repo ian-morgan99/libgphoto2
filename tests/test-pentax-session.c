@@ -211,6 +211,92 @@ int main (void)
     for (unsigned int i = 0; i < 16; i++) open_results[i] = PTP_RC_InvalidTransactionID;
     run (1, translate_ptp_result (PTP_RC_InvalidTransactionID), "OOOOOOOOOO");
 
+    /* Opt-in recovery of a session whose state cannot be observed at all.
+     * Default-off behaviour is asserted by the cases above; these cover the
+     * opt-in path and prove it stays closed on positive evidence of another
+     * owner. */
+    {
+        const char *saved = getenv ("LIBGPHOTO2_PENTAX_RECOVER_UNREADABLE_SESSION");
+
+        /* Unset: unreadable conditions still refuse (no behaviour change). */
+        unsetenv ("LIBGPHOTO2_PENTAX_RECOVER_UNREADABLE_SESSION");
+        for (unsigned int i = 0; i < sizeof (stale) / sizeof (stale[0]); i++) {
+            fixture (stale[i]); observations[0].conditions_result = PTP_ERROR_IO;
+            run (1, GP_ERROR_CAMERA_BUSY, "OPC");
+            CHECK (private.params.pentax.recovery_required);
+            CHECK (private.params.pentax.recovery_conditions_unreadable);
+        }
+
+        setenv ("LIBGPHOTO2_PENTAX_RECOVER_UNREADABLE_SESSION", "1", 1);
+
+        /* Opt-in, conditions unreadable and the reconnect restores a readable,
+         * idle session: init succeeds and the barrier is discharged. */
+        for (unsigned int i = 0; i < sizeof (stale) / sizeof (stale[0]); i++) {
+            fixture (stale[i]); observations[0].conditions_result = PTP_ERROR_IO;
+            run (1, GP_OK, "OPCXRSOPC");
+            CHECK (!private.params.pentax.recovery_required);
+        }
+
+        /* Opt-in but still unreadable after reconnect: refuse, do not loop. */
+        fixture (PTP_RC_SessionAlreadyOpened);
+        observations[0].conditions_result = PTP_ERROR_IO;
+        observations[1].conditions_result = PTP_ERROR_IO;
+        run (1, GP_ERROR_CAMERA_BUSY, "OPCXRSOPC");
+        CHECK (private.params.pentax.recovery_required);
+
+        /* Opt-in but an outstanding output obligation survives the reconnect. */
+        fixture (PTP_RC_SessionAlreadyOpened);
+        private.params.pentax.capture_output_pending = 1;
+        observations[0].conditions_result = PTP_ERROR_IO;
+        run (1, GP_ERROR_CAMERA_BUSY, "OPCXRSOPC");
+        CHECK (private.params.pentax.recovery_required);
+
+        /* Positive evidence of another owner still refuses even when opted in. */
+        for (unsigned int i = 0; i < sizeof (unsafe) / sizeof (unsafe[0]); i++) {
+            fixture (PTP_RC_SessionAlreadyOpened); observations[0].activity = unsafe[i];
+            run (1, GP_ERROR_CAMERA_BUSY, "OPC");
+            CHECK (private.params.pentax.recovery_required);
+            CHECK (!private.params.pentax.recovery_conditions_unreadable);
+        }
+        fixture (PTP_RC_SessionAlreadyOpened); observations[0].liveview = 1;
+        run (1, GP_ERROR_CAMERA_BUSY, "OPC");
+        CHECK (!private.params.pentax.recovery_conditions_unreadable);
+        fixture (PTP_RC_SessionAlreadyOpened); observations[0].liveview = 255;
+        run (1, GP_ERROR_CAMERA_BUSY, "OPC");
+        CHECK (!private.params.pentax.recovery_conditions_unreadable);
+        /* An unreadable d035 is unknown, not idle: never recovered blind. */
+        fixture (PTP_RC_SessionAlreadyOpened); observations[0].prop_result = PTP_ERROR_IO;
+        run (1, GP_ERROR_CAMERA_BUSY, "OPC");
+        CHECK (!private.params.pentax.recovery_conditions_unreadable);
+        /* A pending candidate is an unowned output: never recovered blind. */
+        fixture (PTP_RC_SessionAlreadyOpened); observations[0].candidate = 17;
+        run (1, GP_ERROR_CAMERA_BUSY, "OPC");
+        CHECK (private.params.pentax.candidate_handle == 17);
+        CHECK (!private.params.pentax.recovery_conditions_unreadable);
+
+        /* A barrier armed before this recovery attempt is never discharged by
+         * it, even with the opt-in enabled and a readable idle reconnect: idle
+         * cannot erase an earlier barrier. */
+        fixture (PTP_RC_SessionAlreadyOpened);
+        private.params.pentax.recovery_required = 1;
+        observations[0].conditions_result = PTP_ERROR_IO;
+        run (1, GP_ERROR_CAMERA_BUSY, "OPCXRSOPC");
+        CHECK (private.params.pentax.recovery_required);
+
+        /* Only the exact value enables it. */
+        setenv ("LIBGPHOTO2_PENTAX_RECOVER_UNREADABLE_SESSION", "0", 1);
+        fixture (PTP_RC_SessionAlreadyOpened); observations[0].conditions_result = PTP_ERROR_IO;
+        run (1, GP_ERROR_CAMERA_BUSY, "OPC");
+        setenv ("LIBGPHOTO2_PENTAX_RECOVER_UNREADABLE_SESSION", "yes", 1);
+        fixture (PTP_RC_SessionAlreadyOpened); observations[0].conditions_result = PTP_ERROR_IO;
+        run (1, GP_ERROR_CAMERA_BUSY, "OPC");
+
+        if (saved)
+            setenv ("LIBGPHOTO2_PENTAX_RECOVER_UNREADABLE_SESSION", saved, 1);
+        else
+            unsetenv ("LIBGPHOTO2_PENTAX_RECOVER_UNREADABLE_SESSION");
+    }
+
     /* Generic-camera branches keep their historical wire sequence. */
     fixture (PTP_RC_OK); run (0, GP_OK, "O");
     fixture (PTP_RC_SessionAlreadyOpened); run (0, GP_OK, "O");
@@ -224,6 +310,6 @@ int main (void)
     fixture (PTP_RC_InvalidTransactionID);
     for (unsigned int i = 0; i < 10; i++) open_results[i] = PTP_RC_InvalidTransactionID;
     run (0, GP_OK, "OOOOOOOOOODO");
-    printf ("PASS: %u real startup-loop cases; guarded recovery and generic negative controls\n", cases);
+    printf ("PASS: %u real startup-loop cases; guarded recovery, unreadable-session opt-in and generic negative controls\n", cases);
     return 0;
 }

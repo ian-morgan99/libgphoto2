@@ -4133,6 +4133,18 @@ struct _PTPParams {
 		 * state (active exposure or unreadable conditions); Pentax
 		 * capture is refused until resolved (issue #33). */
 		int recovery_required;
+		/* Why session reconciliation armed recovery_required. 1 means
+		 * GetAllConditions could not be read at all, so the camera state is
+		 * unknown rather than positively observed busy. 0 means there is no
+		 * barrier, or it was armed from positive evidence (unsafe activity flags,
+		 * an active exposure, a pending transfer candidate, live view in use, or
+		 * an outstanding capture obligation), which a blind reconnect must never
+		 * clear. This distinction is what makes a stale foreign session
+		 * recoverable: the documented recovery for unreadable conditions is to
+		 * restore a readable PTP session, but the pre-reconnect observation itself
+		 * demanded a readable session, so the two could never both hold and the
+		 * camera stayed dead until a reboot. */
+		int recovery_conditions_unreadable;
 		/* A shutter was accepted, but its output has not been fully
 		 * transferred/finalized/published. Camera readiness alone cannot
 		 * discharge this obligation (Polaris issue #149). */

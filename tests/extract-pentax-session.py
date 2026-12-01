@@ -10,6 +10,7 @@ source = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
 functions = [extract(source, signature) for signature in (
     "int\ntranslate_ptp_result (uint16_t result)",
     "static int\npentax_reconcile_reused_session (PTPParams *params, GPContext *context)",
+    "static int\npentax_recover_unreadable_session_enabled (void)",
     "static int\npentax_failed_session_init (Camera *camera, int result)",
     "static int\npentax_recover_stale_session (Camera *camera, GPContext *context, uint32_t sessionid)",
 )]

@@ -11793,6 +11793,13 @@ pentax_reconcile_reused_session (PTPParams *params, GPContext *context)
 	unsigned int size = 0;
 	PTPPropValue value;
 	int live_view_idle = 0;
+	/* positive_evidence: some observation positively showed another owner or an
+	 * outstanding output (live view active, unsafe activity flags, an active
+	 * exposure, a pending transfer candidate). conditions_unknown: GetAllConditions
+	 * could not be read at all. Only the second case may be recovered by
+	 * reconnecting blind; see pentax_recover_stale_session(). */
+	int positive_evidence = 0;
+	int conditions_unknown = 0;
 	PentaxReconcileDecision decision = PENTAX_RECONCILE_UNREADABLE;
 
 	GP_LOG_D ("Observing Pentax camera state at session initialization");
@@ -11806,10 +11813,16 @@ pentax_reconcile_reused_session (PTPParams *params, GPContext *context)
 		live_view_idle = (value.u8 == 0);
 		if (value.u8 == 1) {
 			params->inliveview = 1;
+			positive_evidence = 1;
 			GP_LOG_D ("reconciliation: PC live view is active; "
 				"original d035=%u recorded", value.u8);
 		}
 	} else {
+		/* An unreadable d035 is unknown, not idle. Deliberately NOT treated as
+		 * recoverable: the documented reconnect applies to an unreadable
+		 * GetAllConditions, and a blind close/reset here could drop a live view
+		 * another client is still using. */
+		positive_evidence = 1;
 		GP_LOG_E ("reconciliation: could not read d035");
 	}
 
@@ -11825,17 +11838,23 @@ pentax_reconcile_reused_session (PTPParams *params, GPContext *context)
 				pentax_get_u32le (data + 104),
 				pentax_get_u32le (data + 24));
 			params->pentax.recovery_required = 1;
+			/* Positively observed busy: a blind reconnect must never clear this. */
+			positive_evidence = 1;
 			break;
 		case PENTAX_RECONCILE_STALE_CANDIDATE:
 			GP_LOG_D ("reconciliation: stale transfer candidate %u "
 				"present; capture will recover or refuse it",
 				candidate);
 			params->pentax.candidate_handle = candidate;
+			/* An unowned output exists. Never clear blind. */
+			positive_evidence = 1;
 			break;
 		case PENTAX_RECONCILE_UNREADABLE:
 			GP_LOG_E ("reconciliation: GetAllConditions unreadable; "
 				"marking session recovery-required");
 			params->pentax.recovery_required = 1;
+			/* Short payload: state unknown, not observed busy. */
+			conditions_unknown = 1;
 			break;
 		default: /* IDLE */
 			break;
@@ -11844,14 +11863,56 @@ pentax_reconcile_reused_session (PTPParams *params, GPContext *context)
 		GP_LOG_E ("reconciliation: GetAllConditions unreadable; "
 			"marking session recovery-required");
 		params->pentax.recovery_required = 1;
+		/* The transport answered nothing. State is unknown, not busy.
+		 * This is the branch that deadlocks stale-session recovery. */
+		conditions_unknown = 1;
 	}
 	free (data);
+
+	/* Record why a barrier exists so pentax_recover_stale_session() can tell an
+	 * unobservable session from one that is positively busy. Only the former may
+	 * be recovered by reconnecting; positive evidence of another owner always
+	 * keeps the refusal. This never clears recovery_required. */
+	params->pentax.recovery_conditions_unreadable =
+		(conditions_unknown && !positive_evidence) ? 1 : 0;
 
 	/* Neither observation proves vendor-mode ownership (issue #30).
 	 * In particular an unreadable probe must not clear an unknown state.
 	 * Idle here means both observations succeeded, with no live view or
 	 * pending transfer; it is not permission to clear a prior barrier. */
 	return live_view_idle && decision == PENTAX_RECONCILE_IDLE;
+}
+
+/* Opt-in recovery of a session whose state cannot be observed at all.
+ *
+ * Default OFF: with the variable unset or anything other than "1", stale-session
+ * recovery behaves exactly as it always has and refuses when conditions are
+ * unreadable, so a release build is unchanged.
+ *
+ * The fault this addresses is circular. docs/pentax/CAPTURE-RECOVERY.md records
+ * the recovery for "GetAllConditions failed / short payload" as restoring a
+ * readable PTP session, but pentax_recover_stale_session() demanded a readable
+ * observation *before* it would perform the close/reset/reopen that restores one.
+ * A session left resident by a killed appliance process answers nothing, so the
+ * precondition could never be satisfied and the camera stayed dead until reboot.
+ * Field logs show this recurring: v104 K-1 II liveview, v117 K-1 II regression and
+ * the 2026-11-30 K-3 III dead-camera round all contain
+ * "Pentax state is busy or unknown; refusing session close and USB reset."
+ *
+ * Safety is preserved in two ways. Only an *unreadable* observation is accepted;
+ * positive evidence of another owner -- unsafe activity flags, an active
+ * exposure, a pending transfer candidate, live view in use -- still refuses, so
+ * no unowned output can be discarded and no shutter is replayed. And the capture
+ * barrier itself stays armed: recovery_required is not cleared here, so strict
+ * admission still refuses InitiateCapture until a fresh complete probe proves the
+ * body idle. What this changes is that the session becomes usable again instead
+ * of needing a reboot.
+ */
+static int
+pentax_recover_unreadable_session_enabled (void)
+{
+	const char *e = getenv ("LIBGPHOTO2_PENTAX_RECOVER_UNREADABLE_SESSION");
+	return e && !strcmp (e, "1");
 }
 
 /* The core unloads the camlib without calling camera_exit after failed init.
@@ -11885,17 +11946,41 @@ pentax_recover_stale_session (Camera *camera, GPContext *context, uint32_t sessi
 	PTPParams *params = &camera->pl->params;
 	uint16_t ret;
 	int result;
+	int observed_idle;
+	int unreadable_recovery = 0;
+	/* A barrier that was already armed before this recovery attempt may have
+	 * come from positive evidence in an earlier call, which the flag cannot
+	 * distinguish. Such a barrier is never discharged here: idle must not erase
+	 * an earlier barrier. */
+	int pre_armed = params->pentax.recovery_required;
 
 	if (camera->port->type != GP_PORT_USB) {
 		params->pentax.recovery_required = 1;
 		gp_context_error (context, _("Pentax session recovery requires exclusive USB ownership."));
 		return GP_ERROR_CAMERA_BUSY;
 	}
-	if (!pentax_reconcile_reused_session (params, context) ||
-	    params->pentax.recovery_required) {
+	observed_idle = pentax_reconcile_reused_session (params, context);
+	if (!observed_idle || params->pentax.recovery_required) {
 		params->pentax.recovery_required = 1;
-		gp_context_error (context, _("Pentax state is busy or unknown; refusing session close and USB reset."));
-		return GP_ERROR_CAMERA_BUSY;
+		/* A session whose conditions could not be read at all is unknown, not
+		 * observed busy. docs/pentax/CAPTURE-RECOVERY.md gives the recovery for
+		 * that case as restoring a readable PTP session -- which is precisely the
+		 * close/reset/reopen below. This gate used to demand a readable session
+		 * before performing it, so the two could never both hold and the camera
+		 * stayed dead until a reboot. Proceed only when nothing positively
+		 * indicated another owner, and only when explicitly opted in.
+		 * recovery_required stays armed either way: capture remains refused until
+		 * a fresh complete probe proves the body idle, so no unowned output can be
+		 * discarded and no shutter is replayed. */
+		if (!params->pentax.recovery_conditions_unreadable ||
+		    !pentax_recover_unreadable_session_enabled ()) {
+			gp_context_error (context, _("Pentax state is busy or unknown; refusing session close and USB reset."));
+			return GP_ERROR_CAMERA_BUSY;
+		}
+		unreadable_recovery = 1;
+		GP_LOG_E ("reconciliation: conditions unreadable and no positive evidence "
+			"of another owner; reconnecting to restore a readable session "
+			"(capture stays refused until a fresh probe proves idle)");
 	}
 
 	/* Preserve the evidenced idle close/reset/reopen ordering. Stop on the
@@ -11913,11 +11998,29 @@ pentax_recover_stale_session (Camera *camera, GPContext *context, uint32_t sessi
 
 	/* A reopened session is not proof of camera quiescence. Do not clear
 	 * earlier evidence or send vendor enable following a failed observation. */
-	if (!pentax_reconcile_reused_session (params, context) ||
-	    params->pentax.recovery_required) {
-		params->pentax.recovery_required = 1;
-		gp_context_error (context, _("Pentax state after reconnect is busy or unknown; refusing initialization."));
-		return GP_ERROR_CAMERA_BUSY;
+	observed_idle = pentax_reconcile_reused_session (params, context);
+	if (!observed_idle || params->pentax.recovery_required) {
+		/* The reconnect may itself have restored a readable session. When the
+		 * fresh observation proves the body idle and live view is not in use, and
+		 * recovery_required was armed only because conditions could not be read
+		 * before the reconnect, that barrier is discharged -- the same rule the
+		 * capture path applies via pentax_recovery_probe_can_clear(). Without this
+		 * the reconnect would succeed but camera_init would still fail, leaving the
+		 * camera unusable. Anything positively observed (unsafe activity, a pending
+		 * candidate, live view in use, an outstanding output obligation) keeps the
+		 * refusal, a barrier that was already armed before this attempt keeps it, and
+		 * a session that is still unreadable after reconnect also keeps it, so this
+		 * never loops. */
+		if (pre_armed || !unreadable_recovery || !observed_idle ||
+		    params->pentax.recovery_conditions_unreadable ||
+		    params->pentax.capture_output_pending) {
+			params->pentax.recovery_required = 1;
+			gp_context_error (context, _("Pentax state after reconnect is busy or unknown; refusing initialization."));
+			return GP_ERROR_CAMERA_BUSY;
+		}
+		params->pentax.recovery_required = 0;
+		GP_LOG_E ("reconciliation: session readable and camera idle after "
+			"reconnect; recovery barrier discharged");
 	}
 	return GP_OK;
 }
