@@ -163,6 +163,23 @@ test_pentax_save_buffer_exe = executable(
 )
 test('test-pentax-save-buffer', test_pentax_save_buffer_exe)
 
+# camera_init() must not register a body whose pslr_connect() failed. The pslr
+# result enum is positive, so the failure test has to be != PSLR_OK rather than
+# < 0 -- a signed test catches one of six failure modes and lets the rest through.
+pentax_camera_init_source = custom_target(
+  'test-pentax-camera-init-source',
+  input: '../camlibs/pentax/library.c',
+  output: 'test-pentax-camera-init.inc',
+  command: [python, files('extract-pentax-camera-init.py'), '@INPUT@', '@OUTPUT@'],
+  depend_files: files('extract-camera-exit.py'),
+)
+test_pentax_camera_init_exe = executable(
+  'test-pentax-camera-init',
+  'test-pentax-camera-init.c', pentax_camera_init_source,
+  include_directories: include_directories('../camlibs/pentax'),
+)
+test('test-pentax-camera-init', test_pentax_camera_init_exe)
+
 # Source-contract regression: ordinary Manual and camera-timed Bulb must use
 # the explicit release=0 route; only the separately gated research action may
 # use release=2, and only its explicit stop edge may call TerminateCapture.

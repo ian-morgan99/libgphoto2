@@ -1248,6 +1248,7 @@ int
 camera_init (Camera *camera, GPContext *context)
 {
 	CameraPrivateLibrary	*cpl;
+	int				ret;
 
 	cpl = calloc (1, sizeof (CameraPrivateLibrary));
 	/* pslr = pslr_init (model, device); ... but it basically just opens the fd */
@@ -1255,7 +1256,41 @@ camera_init (Camera *camera, GPContext *context)
 
 	camera->pl = cpl;
 
-	pslr_connect (&cpl->pslr);
+	/* pslr_connect() identifies the body and fills in cpl->pslr.model. Its return
+	 * value used to be discarded, so a camera that answered garbage or not at all
+	 * still registered as usable. That is not merely a misleading later error:
+	 * on failure model stays NULL, and save_buffer() dereferences
+	 * ((ipslr_handle_t*)camhandle)->model->id unconditionally, so the first
+	 * capture after a failed connect was a null-pointer dereference rather than a
+	 * clean error.
+	 *
+	 * gp_camera_init() zeroes camera->functions when init returns an error, so
+	 * camera_exit() will not run and cannot free cpl. Release it here. */
+	ret = pslr_connect (&cpl->pslr);
+	/* Must be != PSLR_OK, not < 0. The pslr_result enum is POSITIVE
+	 * (PSLR_DEVICE_ERROR=1, PSLR_SCSI_ERROR=2, ...) and CHECK() propagates those
+	 * values verbatim; only the unknown-model path returns -1. A signed test would
+	 * have caught one failure mode out of six and let the camera register anyway. */
+	if (ret != PSLR_OK) {
+		gp_log (GP_LOG_DEBUG, "pentax",
+		        "camera_init: pslr_connect failed (%i); camera not usable", ret);
+		/* An unrecognised body and a transport that stopped answering are different
+		 * problems, and reporting both the same way sends people to the wrong
+		 * troubleshooting page. pslr_connect() returns -1 when identification left
+		 * model unset; otherwise it propagates a PSLR_* error from a failed SCSI
+		 * command, which maps through this file's existing helper. */
+		/* -1 is the explicit "identification found no known body" return. A SCSI
+		 * failure that happens before identification also leaves model NULL, so
+		 * testing model here would misreport a dead transport as an unsupported
+		 * camera -- the two need different fixes. */
+		if (ret == -1)
+			ret = GP_ERROR_MODEL_NOT_FOUND;
+		else
+			ret = pslr_result_to_gp (ret);
+		camera->pl = NULL;
+		free (cpl);
+		return ret;
+	}
 
 	camera->functions->exit = camera_exit;
 	camera->functions->summary = camera_summary;
