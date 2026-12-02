@@ -294,16 +294,44 @@ static CameraFilesystemFuncs fsfuncs = {
 	.del_file_func = delete_file_func
 };
 
+/* Total size of the buffer currently open, from the segment table that
+ * pslr_buffer_open() fills in. Used to tell a clean end-of-buffer apart from a
+ * read that failed part-way through. */
+static uint32_t
+open_buffer_size(pslr_handle_t camhandle)
+{
+	ipslr_handle_t *p = (ipslr_handle_t *)camhandle;
+	uint32_t i, total = 0;
+
+	for (i = 0; i < p->segment_count; i++)
+		total += p->segments[i].length;
+	return total;
+}
+
+/* Returns the byte count on success and a negative GP error on failure.
+ *
+ * The original could not report a failed download at all. pslr_buffer_read()
+ * returns 0 both at end-of-buffer and when ipslr_download() fails, so the loop
+ * broke out either way and the function returned however many bytes it had
+ * managed to fetch. Callers test `length >= GP_OK`, and GP_OK is 0, so any
+ * non-zero partial count read as success: a K-5 that dropped the link mid-frame
+ * produced a truncated PEF/JPEG that was published to the filesystem, reported
+ * to the client as a completed capture, and never retried. A zero-byte failure
+ * returned 0, which also satisfied `>= GP_OK` and ended the retry loop.
+ *
+ * Comparing against the segment table makes the two cases distinguishable, so a
+ * short read is now an error the caller can retry instead of a silent success. */
 static int
 save_buffer(pslr_handle_t camhandle, int bufno, pslr_buffer_type buftype, uint32_t jpegres, CameraFile *file)
 {
 	uint8_t			buf[65536];
-	uint32_t		current;
+	uint32_t		current, total;
 
 	gp_log(GP_LOG_DEBUG, "pentax", "save_buffer: get buffer %d type %d res %d\n", bufno, buftype, jpegres);
 	if ( pslr_buffer_open(camhandle, bufno, buftype, jpegres) != PSLR_OK)
 		return GP_ERROR;
 
+	total = open_buffer_size(camhandle);
 	current = 0;
 	while (1) {
 		uint32_t bytes;
@@ -329,15 +357,33 @@ save_buffer(pslr_handle_t camhandle, int bufno, pslr_buffer_type buftype, uint32
 					0x00, 0x14, 0x00, 0x00
 				};
 
-				if (bytes < sizeof(correct_header))
+				if (bytes < sizeof(correct_header)) {
+					/* The original returned here without closing the buffer,
+					 * leaving it open on the camera for the rest of the session. */
+					pslr_buffer_close(camhandle);
 					return GP_ERROR;
+				}
 				memcpy(buf, correct_header, sizeof(correct_header));
 			}
 		}
-		gp_file_append (file, (char*)buf, bytes);
+		/* gp_file_append() can fail (it returns a GP error); the original
+		 * discarded it, so an out-of-memory or write failure still reported a
+		 * complete file of `current` bytes. */
+		if (gp_file_append (file, (char*)buf, bytes) != GP_OK) {
+			gp_log(GP_LOG_ERROR, "pentax",
+			       "save_buffer: append failed at %u of %u bytes", current, total);
+			pslr_buffer_close(camhandle);
+			return GP_ERROR;
+		}
 		current += bytes;
 	}
 	pslr_buffer_close(camhandle);
+
+	if (total != 0 && current != total) {
+		gp_log(GP_LOG_ERROR, "pentax",
+		       "save_buffer: download truncated, got %u of %u bytes", current, total);
+		return GP_ERROR;
+	}
 	return current;
 }
 
@@ -435,16 +481,45 @@ camera_capture (Camera *camera, CameraCaptureType type, CameraFilePath *path,
 	/* we will have found one if bufmask != 0 */
 
 	for (i = 0; i<nrofdownloads; i++ ) {
-		ret = gp_file_new(&file);
-		if (ret!=GP_OK) return ret;
-		gp_file_set_mtime (file, time(NULL));
-		gp_file_set_mime_type (file, mimes[i]);
-
+		/* save_buffer() now reports a truncated download as an error instead of
+		 * returning the partial byte count as if it were the whole file. That
+		 * makes the retry meaningful, but it also means the loop can no longer be
+		 * unbounded: a busy or disconnected K-5 used to spin here forever, wedging
+		 * the caller with no timeout and no way out. 60 s per file, matching the
+		 * 30 s buffer-wait convention above but allowing for a full RAW frame over
+		 * USB-SCSI.
+		 *
+		 * Each attempt gets a fresh CameraFile. There is no API to truncate one,
+		 * so retrying into the same handle would append the second attempt's bytes
+		 * onto the first attempt's remains and publish a corrupt file that is
+		 * longer than either download. */
+		gettimeofday (&event_start, 0);
 		while (1) {
+			ret = gp_file_new(&file);
+			if (ret!=GP_OK) {
+				free (fns[i]);
+				free (lastfn);
+				return ret;
+			}
+			gp_file_set_mtime (file, time(NULL));
+			gp_file_set_mime_type (file, mimes[i]);
+
 			length = save_buffer( p, bufno, buftypes[i], jpegres[i], file);
-			if (length == GP_ERROR_NOT_SUPPORTED) return length;
 			if (length >= GP_OK)
 				break;
+			gp_file_free (file);
+			if (length == GP_ERROR_NOT_SUPPORTED) {
+				free (fns[i]);
+				free (lastfn);
+				return length;
+			}
+			if (_timeout_passed (&event_start, 60*1000)) {
+				gp_log (GP_LOG_ERROR, "pentax",
+				       "download of %s failed repeatedly for 60 seconds", fns[i]);
+				free (fns[i]);
+				free (lastfn);
+				return GP_ERROR;
+			}
 			usleep(100000);
 		}
 
@@ -595,16 +670,37 @@ camera_wait_for_event (Camera *camera, int timeout,
 		}
 
 		for (i = 0; i < nrofdownloads; i++) {
-			ret = gp_file_new(&file);
-			if (ret!=GP_OK) return ret;
-			gp_file_set_mtime (file, time(NULL));
-			gp_file_set_mime_type (file, mimes[i]);
-
+			/* Same two problems as camera_capture(): the loop was unbounded, and
+			 * each attempt appended into the same CameraFile. Each attempt gets a
+			 * fresh handle because there is no API to truncate one.
+			 *
+			 * camera->pl->lastfn is deliberately NOT freed here: unlike
+			 * camera_capture(), this function has already handed ownership of it to
+			 * the camera, so freeing it would corrupt the next event. */
+			gettimeofday (&event_start, 0);
 			while (1) {
+				ret = gp_file_new(&file);
+				if (ret!=GP_OK) {
+					free (fns[i]);
+					return ret;
+				}
+				gp_file_set_mtime (file, time(NULL));
+				gp_file_set_mime_type (file, mimes[i]);
+
 				length = save_buffer( p, bufno, buftypes[i], jpegres[i], file);
-				if (length == GP_ERROR_NOT_SUPPORTED) return length;
 				if (length >= GP_OK)
 					break;
+				gp_file_free (file);
+				if (length == GP_ERROR_NOT_SUPPORTED) {
+					free (fns[i]);
+					return length;
+				}
+				if (_timeout_passed (&event_start, 60*1000)) {
+					gp_log (GP_LOG_ERROR, "pentax",
+					       "download of %s failed repeatedly for 60 seconds", fns[i]);
+					free (fns[i]);
+					return GP_ERROR;
+				}
 				usleep(100000);
 			}
 

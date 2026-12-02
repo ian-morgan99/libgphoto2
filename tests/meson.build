@@ -145,6 +145,24 @@ test_pentax_legacy_parsers_exe = executable(
 
 test('test-pentax-legacy-parsers', test_pentax_legacy_parsers_exe)
 
+# Truncated-download regression: save_buffer() must report a short read as an
+# error rather than returning the partial byte count, which callers read as
+# success because GP_OK is 0. The production bodies are extracted verbatim and
+# only the transport is mocked, so no camera is involved.
+pentax_save_buffer_source = custom_target(
+  'test-pentax-save-buffer-source',
+  input: '../camlibs/pentax/library.c',
+  output: 'test-pentax-save-buffer.inc',
+  command: [python, files('extract-pentax-save-buffer.py'), '@INPUT@', '@OUTPUT@'],
+  depend_files: files('extract-camera-exit.py'),
+)
+test_pentax_save_buffer_exe = executable(
+  'test-pentax-save-buffer',
+  'test-pentax-save-buffer.c', pentax_save_buffer_source,
+  include_directories: include_directories('../camlibs/pentax'),
+)
+test('test-pentax-save-buffer', test_pentax_save_buffer_exe)
+
 # Source-contract regression: ordinary Manual and camera-timed Bulb must use
 # the explicit release=0 route; only the separately gated research action may
 # use release=2, and only its explicit stop edge may call TerminateCapture.
