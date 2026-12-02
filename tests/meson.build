@@ -204,6 +204,28 @@ test_pentax_quality_choices_exe = executable(
 )
 test('test-pentax-quality-choices', test_pentax_quality_choices_exe)
 
+# camera_exit() must release the RAW+JPEG companion filename it owns. Built with
+# AddressSanitizer where available so LeakSanitizer decides the verdict; on
+# toolchains without it the functional assertions still run.
+pentax_exit_cleanup_source = custom_target(
+  'test-pentax-exit-cleanup-source',
+  input: '../camlibs/pentax/library.c',
+  output: 'test-pentax-exit-cleanup.inc',
+  command: [python, files('extract-pentax-exit-cleanup.py'), '@INPUT@', '@OUTPUT@'],
+  depend_files: files('extract-camera-exit.py'),
+)
+pentax_exit_cleanup_args = []
+if cc.has_argument('-fsanitize=address') and cc.has_link_argument('-fsanitize=address')
+  pentax_exit_cleanup_args = ['-fsanitize=address', '-fno-omit-frame-pointer']
+endif
+test_pentax_exit_cleanup_exe = executable(
+  'test-pentax-exit-cleanup',
+  'test-pentax-exit-cleanup.c', pentax_exit_cleanup_source,
+  c_args: pentax_exit_cleanup_args,
+  link_args: pentax_exit_cleanup_args,
+)
+test('test-pentax-exit-cleanup', test_pentax_exit_cleanup_exe)
+
 # Source-contract regression: ordinary Manual and camera-timed Bulb must use
 # the explicit release=0 route; only the separately gated research action may
 # use release=2, and only its explicit stop edge may call TerminateCapture.

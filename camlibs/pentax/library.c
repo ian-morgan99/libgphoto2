@@ -1260,8 +1260,19 @@ camera_set_config (Camera *camera, CameraWidget *window, GPContext *context)
 static int
 camera_exit (Camera *camera, GPContext *context)
 {
-	pslr_disconnect (&camera->pl->pslr);
-	free (camera->pl);
+	/* camera_capture() hands the RAW+JPEG companion filename to
+	 * camera->pl->lastfn for camera_wait_for_event() to pick up later. If the
+	 * client never calls wait_for_event -- or exits first -- that strdup is
+	 * still owned here, and freeing only the struct leaked it on every session
+	 * that captured RAW+JPEG. Clear the pointer too so a reused handle cannot
+	 * point at freed memory. */
+	if (camera->pl) {
+		pslr_disconnect (&camera->pl->pslr);
+		free (camera->pl->lastfn);
+		camera->pl->lastfn = NULL;
+		free (camera->pl);
+		camera->pl = NULL;
+	}
 	return GP_OK;
 }
 
