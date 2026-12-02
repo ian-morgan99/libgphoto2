@@ -50,6 +50,36 @@ struct _CameraPrivateLibrary {
 	int		capcnt;
 };
 
+/* Image Quality choices for a body.
+ *
+ * These used to be hardcoded 4,3,2,1 for every body. The model table caps the
+ * highest star count per model, and 25 of the 35 legacy models declare
+ * max_jpeg_stars = 3 (*ist DS, K10D, GX10, K-x, K200D, K-r, K-2000, K-m, ...).
+ * So three quarters of these cameras offered a "4" that camera_set_config()
+ * rejects with GP_ERROR_BAD_PARAMETERS -- a choice in the UI that can never be
+ * applied. Building the list from the model removes it.
+ *
+ * Note this is NOT the "nine quality levels" problem it is often reported as:
+ * no model in camera_models[] declares max_jpeg_stars above 4, so stars 5..9 were
+ * never reachable and nothing is lost by deriving the list from the table.
+ *
+ * Highest first, matching the previous ordering. A non-positive max falls back to
+ * 4 rather than yielding a widget with no choices at all.
+ */
+static void
+add_jpeg_quality_choices (CameraWidget *widget, int max_stars)
+{
+	int s;
+	char buf[20];
+
+	if (max_stars < 1)
+		max_stars = 4;
+	for (s = max_stars; s >= 1; s--) {
+		sprintf (buf, "%d", s);
+		gp_widget_add_choice (widget, buf);
+	}
+}
+
 static int
 pslr_result_to_gp (int result)
 {
@@ -827,10 +857,7 @@ camera_get_config (Camera *camera, CameraWidget **window, GPContext *context)
 
 	gp_widget_new (GP_WIDGET_RADIO, _("Image Quality"), &t);
 	gp_widget_set_name (t, "imagequality");
-	gp_widget_add_choice (t, "4");
-	gp_widget_add_choice (t, "3");
-	gp_widget_add_choice (t, "2");
-	gp_widget_add_choice (t, "1");
+	add_jpeg_quality_choices (t, pslr_get_model_max_jpeg_stars (&camera->pl->pslr));
 	sprintf (buf,"%d",status.jpeg_quality);
 	gp_widget_set_value (t, buf);
 	gp_widget_append (section, t);

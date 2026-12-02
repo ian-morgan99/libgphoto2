@@ -180,6 +180,30 @@ test_pentax_camera_init_exe = executable(
 )
 test('test-pentax-camera-init', test_pentax_camera_init_exe)
 
+# Image Quality choices must follow the body's max_jpeg_stars. K-5 and K-01 declare
+# 9 but the widget offered a hardcoded 4..1, so stars 5..9 were unreachable and a
+# read-back of 9 landed outside the choice list while marking the widget dirty.
+# Expected counts come from the real model table, not literals in the test.
+pentax_quality_choices_source = custom_target(
+  'test-pentax-quality-choices-source',
+  input: '../camlibs/pentax/library.c',
+  output: 'test-pentax-quality-choices.inc',
+  command: [python, files('extract-pentax-quality-choices.py'), '@INPUT@', '@OUTPUT@'],
+  depend_files: files('extract-camera-exit.py'),
+)
+test_pentax_quality_choices_exe = executable(
+  'test-pentax-quality-choices',
+  'test-pentax-quality-choices.c', pentax_quality_choices_source,
+  '../camlibs/pentax/pslr_model.c',
+  '../camlibs/pentax/pslr_utils.c',
+  '../camlibs/pentax/pslr_log.c',
+  '../camlibs/pentax/js0n.c',
+  include_directories: include_directories('../camlibs/pentax'),
+  c_args: ['-DPKTDATADIR="/"'],
+  dependencies: [libgphoto2_dep, m_dep],
+)
+test('test-pentax-quality-choices', test_pentax_quality_choices_exe)
+
 # Source-contract regression: ordinary Manual and camera-timed Bulb must use
 # the explicit release=0 route; only the separately gated research action may
 # use release=2, and only its explicit stop edge may call TerminateCapture.
