@@ -572,7 +572,15 @@ camera_capture (Camera *camera, CameraCaptureType type, CameraFilePath *path,
 		/* we also get the fs info for free, so just set it */
 		info.file.fields = GP_FILE_INFO_TYPE |
 				GP_FILE_INFO_SIZE | GP_FILE_INFO_MTIME;
-		strcpy (info.file.type, GP_MIME_JPEG);
+		/* The file's own MIME was set correctly from mimes[i] above, but this
+		 * listing entry was hardcoded to image/jpeg. A PEF or DNG download therefore
+		 * reported itself as JPEG in the filesystem listing while carrying RAW bytes,
+		 * so clients that dispatch on the listed type (rather than the file handle's)
+		 * tried to decode RAW as JPEG. camera_wait_for_event() already uses mimes[i]
+		 * here; match it. strncpy with an explicit bound because info.file.type is a
+		 * fixed array and GP_MIME_* is not guaranteed to fit. */
+		strncpy (info.file.type, mimes[i], sizeof (info.file.type) - 1);
+		info.file.type[sizeof (info.file.type) - 1] = '\0';
 		info.file.size		= length;
 		info.file.mtime		= time(NULL);
 
