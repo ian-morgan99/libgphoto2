@@ -2186,6 +2186,19 @@ main (void)
 	CHECK (!pentax_session_error_needs_close_reset (0x02fa, 3));
 	CHECK (!pentax_session_error_needs_close_reset (0x201e, 1));
 
+	/* Issue #170: K-1 II's post-vendor DeviceInfo omits DeleteObject even
+	 * though the pre-vendor descriptor advertised it. The fallback must use
+	 * that earlier observation only while vendor mode is active, and must not
+	 * widen support to other Pentax bodies. */
+	CHECK (pentax_delete_object_is_supported (PENTAX_MODEL_K1_MARK_II,
+		1, 0, 1));
+	CHECK (pentax_delete_object_is_supported (PENTAX_MODEL_K1_MARK_II,
+		1, 1, 0));
+	CHECK (!pentax_delete_object_is_supported (PENTAX_MODEL_K1_MARK_II,
+		0, 0, 1));
+	CHECK (!pentax_delete_object_is_supported (PENTAX_MODEL_K3_MARK_III,
+		1, 0, 1));
+
 	free (buffer.data);
 	return 0;
 }

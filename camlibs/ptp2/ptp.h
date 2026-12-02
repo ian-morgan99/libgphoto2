@@ -4125,6 +4125,11 @@ struct _PTPParams {
 		uint32_t function_flags;
 		int supported_model;
 		int vendor_mode_enabled;
+		/* K-1 II advertises DeleteObject before the Pentax vendor-mode
+		 * transition, then drops it from the post-transition DeviceInfo
+		 * operation list. Retain that initial capability observation for
+		 * the standard delete path (issue #170). */
+		int delete_object_supported_before_vendor;
 		/* Vendor-mode transition result unknown (a disable/rollback
 		 * SET failed); forces reconciliation before further vendor
 		 * operations (issue #30). */

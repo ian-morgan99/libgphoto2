@@ -88,6 +88,14 @@ typedef struct {
 
 const PentaxModelCapabilities *pentax_model_capabilities (uint32_t model_no);
 
+/* K-1 II drops the standard DeleteObject operation from DeviceInfo after
+ * vendor mode is enabled, although the pre-vendor descriptor and the stock
+ * stack both prove the operation works. Keep the fallback scoped to that
+ * model and to a capability advertised before the transition. */
+int pentax_delete_object_is_supported (uint32_t model_no,
+	int vendor_mode_enabled, int current_supported,
+	int supported_before_vendor);
+
 /* Exposure-mode codes read from conditions offset 184 (exposure_mode).
  *
  * OBSERVED ON ONE BODY, NOT SPECIFICATION.  Only 8 and 9 were measured, both on

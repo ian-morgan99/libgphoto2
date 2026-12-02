@@ -11415,7 +11415,10 @@ delete_file_func (CameraFilesystem *fs, const char *folder,
 	)
 		return GP_OK;
 
-	if (!ptp_operation_issupported(params, PTP_OC_DeleteObject))
+	if (!pentax_delete_object_is_supported (params->pentax.model_no,
+		params->pentax.vendor_mode_enabled,
+		ptp_operation_issupported (params, PTP_OC_DeleteObject),
+		params->pentax.delete_object_supported_before_vendor))
 		return GP_ERROR_NOT_SUPPORTED;
 
 	camera->pl->checkevents = TRUE;
@@ -11462,7 +11465,10 @@ remove_dir_func (CameraFilesystem *fs, const char *folder,
 
 	SET_CONTEXT_P(params, context);
 
-	if (!ptp_operation_issupported(params, PTP_OC_DeleteObject))
+	if (!pentax_delete_object_is_supported (params->pentax.model_no,
+		params->pentax.vendor_mode_enabled,
+		ptp_operation_issupported (params, PTP_OC_DeleteObject),
+		params->pentax.delete_object_supported_before_vendor))
 		return GP_ERROR_NOT_SUPPORTED;
 	camera->pl->checkevents = TRUE;
 	C_PTP_REP (ptp_check_event (params));
@@ -12366,6 +12372,10 @@ camera_init (Camera *camera, GPContext *context)
 
 	print_debug_deviceinfo(params, &params->deviceinfo);
 	pentax_identify_supported_model (params, &a);
+	params->pentax.delete_object_supported_before_vendor =
+		params->pentax.supported_model &&
+		params->pentax.model_no == PENTAX_MODEL_K1_MARK_II &&
+		ptp_operation_issupported (params, PTP_OC_DeleteObject);
 
 	if (params->pentax.supported_model) {
 		/* Reconcile from camera-observed state on every connect,

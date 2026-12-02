@@ -19,6 +19,17 @@
 #define PENTAX_CAPTURE_MIN_FILE_SIZE ((size_t)1U * 1024U * 1024U)
 
 int
+pentax_delete_object_is_supported (uint32_t model_no,
+	int vendor_mode_enabled, int current_supported,
+	int supported_before_vendor)
+{
+	if (current_supported)
+		return 1;
+	return model_no == PENTAX_MODEL_K1_MARK_II &&
+		vendor_mode_enabled && supported_before_vendor;
+}
+
+int
 pentax_session_error_needs_close_reset (uint16_t response,
 	unsigned int attempt)
 {
