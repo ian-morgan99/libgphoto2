@@ -12860,14 +12860,16 @@ _put_Pentax_AutofocusDrive (CONFIG_PUT_ARGS)
 	if (conditions.af_mode == 0) {
 		/* pgphoto wires gp_context_status into Clog and never installs a
 		 * gp_context_error callback, so an error-only diagnostic is invisible on
-		 * device. Measured: across 59 AF attempts on a live K-1 II (bundle
-		 * docs/evidence/af-iterations-20261203) every one returned ret:-1, and
-		 * Clog carried zero lines naming any Pentax AF reason -- while the MF path,
-		 * which reports through gp_context_status, appeared 319 times in the same
-		 * logs. So this gate may or may not have been the cause; the logs cannot
-		 * say either way. Keep the error callback for other consumers, and mirror
-		 * it into status so the next run can attribute the failure instead of
-		 * inferring it from timing. */
+		 * device. Measured: across 180 AF attempts in three bundles on a live K-1 II
+		 * every one returned ret:-1 and Clog carried no line naming any Pentax AF
+		 * reason. The MF path is visible in historical logs for exactly this reason
+		 * -- it reports through gp_context_status: "Pentax manual focus drive"
+		 * appears 170 times in k1ii-overnight-20261126/sanitized/Clog_000034.log,
+		 * 262 in Clog_000035.log and 28 in benro-connect-crash-20261010/raw/
+		 * Clog_000276.txt, while "Pentax autofocus drive" appears zero times in all
+		 * three. So this gate may or may not be the cause; the logs cannot say.
+		 * Mirror into status so the next run attributes it instead of inferring it
+		 * from timing. */
 		gp_context_status (ptp_context_get (params->data),
 			_("Pentax autofocus drive refused: body reports af-mode=%u "
 			"(AF/MF switch must be in AF)."), conditions.af_mode);
