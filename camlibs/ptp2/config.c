@@ -9514,7 +9514,7 @@ _get_Pentax_Conditions (CONFIG_GET_ARGS)
 		"bulb-timer=%s; bulb-seconds=%u/%u; aperture=%u/%u; "
 		"exposure-comp=%d/%u; astrotracer3-capable=%s; "
 		"astro-shift=%s; astro-movement-failed=%s; astro-time-too-long=%s; "
-		"astro-limit=%s%u; gps-state=%u",
+		"astro-limit=%s%u; gps-state=%u; af-mode=%u",
 		conditions.operation_state, phase, conditions.exposure_mode,
 		pentax_exposure_mode_name (conditions.exposure_mode) ?
 			pentax_exposure_mode_name (conditions.exposure_mode) :
@@ -9536,7 +9536,8 @@ _get_Pentax_Conditions (CONFIG_GET_ARGS)
 		(conditions.astro_status_flags & PENTAX_CONDITION_ASTRO_MOVEMENT_FAILED) ? "yes" : "no",
 		(conditions.astro_status_flags & PENTAX_CONDITION_ASTRO_TIME_TOO_LONG) ? "yes" : "no",
 		conditions.has_astro_limit ? "" : "unavailable/", conditions.astro_limit_seconds,
-		(conditions.capability_flags & PENTAX_CONDITION_GPS_STATE_MASK) >> 7);
+		(conditions.capability_flags & PENTAX_CONDITION_GPS_STATE_MASK) >> 7,
+		conditions.af_mode);
 	gp_widget_new (GP_WIDGET_TEXT, _(menu->label), widget);
 	gp_widget_set_name (*widget, menu->name);
 	gp_widget_set_value (*widget, value);
@@ -12857,6 +12858,19 @@ _put_Pentax_AutofocusDrive (CONFIG_PUT_ARGS)
 	 * here was ours, not IT2's, and it made AF fail on every old-focus body
 	 * (K-1, K-1 II) whose model is not in the PC-live-view table. */
 	if (conditions.af_mode == 0) {
+		/* pgphoto wires gp_context_status into Clog and never installs a
+		 * gp_context_error callback, so an error-only diagnostic is invisible on
+		 * device. Measured: across 59 AF attempts on a live K-1 II (bundle
+		 * docs/evidence/af-iterations-20261203) every one returned ret:-1, and
+		 * Clog carried zero lines naming any Pentax AF reason -- while the MF path,
+		 * which reports through gp_context_status, appeared 319 times in the same
+		 * logs. So this gate may or may not have been the cause; the logs cannot
+		 * say either way. Keep the error callback for other consumers, and mirror
+		 * it into status so the next run can attribute the failure instead of
+		 * inferring it from timing. */
+		gp_context_status (ptp_context_get (params->data),
+			_("Pentax autofocus drive refused: body reports af-mode=%u "
+			"(AF/MF switch must be in AF)."), conditions.af_mode);
 		gp_context_error (ptp_context_get (params->data),
 			_("Pentax autofocus drive requires the body to be in an AF mode "
 			"(AF/MF switch set to AF)."));
@@ -12864,9 +12878,16 @@ _put_Pentax_AutofocusDrive (CONFIG_PUT_ARGS)
 	}
 	GP_LOG_D ("Pentax autofocus drive: release_mode=%u, focus_mode=1, "
 		"mwb_mode=0, sync_mode=0, aperture_reset=0", release_mode);
+	gp_context_status (ptp_context_get (params->data),
+		_("Pentax autofocus drive: af-mode=%u release_mode=%u focus_mode=1."),
+		conditions.af_mode, release_mode);
 	ptpres = ptp_pentax_initiate_capture (params, release_mode, 1, 0, 0, 0);
-	if (ptpres != PTP_RC_OK)
+	if (ptpres != PTP_RC_OK) {
+		gp_context_status (ptp_context_get (params->data),
+			_("Pentax autofocus drive InitiateCapture failed with response "
+			"0x%04x."), ptpres);
 		return translate_ptp_result (ptpres);
+	}
 	/* Bounded proof that AF settles without creating a still-transfer
 	 * candidate. Never delete a candidate here: that would risk user data. */
 	for (attempt = 1; attempt <= 20; attempt++) {
@@ -12883,6 +12904,9 @@ _put_Pentax_AutofocusDrive (CONFIG_PUT_ARGS)
 			continue;
 		if (pentax_get_u32le (data + 36) != 0) {
 			free (data);
+			gp_context_status (ptp_context_get (params->data),
+				_("Pentax autofocus created a transfer candidate at "
+				"attempt %u; refusing to discard it."), attempt);
 			gp_context_error (ptp_context_get (params->data),
 				_("Pentax autofocus unexpectedly created a transfer candidate; refusing to discard it."));
 			return GP_ERROR_CAMERA_BUSY;
@@ -12896,6 +12920,11 @@ _put_Pentax_AutofocusDrive (CONFIG_PUT_ARGS)
 		}
 	}
 	free (data);
+	/* The loop exits with attempt == 21, so report the bound it actually ran
+	 * rather than the post-increment value. */
+	gp_context_status (ptp_context_get (params->data),
+		_("Pentax autofocus drive still busy after %u attempts (%u ms); "
+		"reporting timeout."), attempt - 1, (attempt - 1) * 100);
 	return GP_ERROR_TIMEOUT;
 }
 
