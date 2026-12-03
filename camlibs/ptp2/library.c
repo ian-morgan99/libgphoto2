@@ -7242,6 +7242,11 @@ camera_pentax_capture_internal (Camera *camera, CameraFilePath *path,
 		capture_id, ptpres);
 	if (!bulb_action_finalize && ptpres != PTP_RC_OK) {
 		ret = translate_ptp_result (ptpres);
+		/* Same reasoning as the AF path: a StoreFull rejection means the body's card
+		 * cannot take the file, and that is only visible if we ask. Logged before the
+		 * recovery message so the two lines stay adjacent in Clog. (#405) */
+		if (ptpres == PTP_RC_StoreFull)
+			pentax_report_storage_info (params, "capture-storefull");
 		/* A parsed PTP response is an explicit camera rejection. Internal
 		 * transport results (0x02f9..0x02ff) are ambiguous: the shutter may
 		 * have been accepted before the response was lost. Keep its obligation

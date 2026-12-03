@@ -700,4 +700,11 @@ int pentax_reconcile_extra_candidates (const PentaxReconcileOps *ops,
 	int max_count, unsigned int max_ms, unsigned int min_count,
 	char (*names)[128], int *reconciled_count);
 
+/* Report the body's storage capacity and free space via GetStorageInfo, logging one
+ * line per storage. Used to make PTP_RC_StoreFull attributable: it arrives as GP -8 and
+ * pgphoto discards it, so without this an AF or capture failure caused by a full card is
+ * indistinguishable from any other -8. Never fails the caller -- a camera that does not
+ * implement the operation yields 0. Returns the number of storages logged. (#405) */
+int pentax_report_storage_info (PTPParams *params, const char *context);
+
 #endif

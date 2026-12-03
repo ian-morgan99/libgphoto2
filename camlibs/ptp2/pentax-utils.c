@@ -2539,3 +2539,85 @@ pentax_wait_for_idle (int (*read_cb) (void *user_data, unsigned char **data,
         GP_LOG_E ("camera still busy/unknown after %d ms post-capture wait", waited_ms);
         return 0;        /* bound exhausted without a positive IDLE */
 }
+
+/* Report the body's storage capacity and free space. (#405)
+ *
+ * PTP_RC_StoreFull (0x200c) is translated by translate_ptp_result() to
+ * GP_ERROR_FIXED_LIMIT_EXCEEDED, which pgphoto then discards: an AF request or a
+ * capture comes back as -8/-115 with nothing in the log saying why. The body only
+ * sends StoreFull when its own card cannot accept the file, so the missing fact is
+ * how much room the card actually has. Measured on the rig 2026-12-03: 40 AF drives
+ * succeeded between 14:54 and 16:50 with zero StoreFull, a capture landed at 15:37,
+ * and from 19:36 onward every InitiateCapture -- AF and normal alike -- was refused
+ * with 0x200c. That is the shape of a card filling up, and docs/
+ * issue-capture-delivery-camera-busy.md already records the identical signature
+ * (0x200c then -115) being resolved by freeing space on the body's SD card.
+ *
+ * This queries GetStorageInfo and reports per-storage figures. It never fails the
+ * caller: a camera that does not implement the operation, or answers with an error,
+ * simply yields 0 storages. Callers log the result and continue.
+ *
+ * Returns the number of storages reported (0 if none), or a GP_ERROR_* on a local
+ * failure such as allocation.
+ */
+int
+pentax_report_storage_info (PTPParams *params, const char *context)
+{
+	PTPStorageIDs sids;
+	PTPStorageInfo info;
+	int reported = 0;
+	uint32_t i;
+
+	if (!params)
+		return GP_ERROR_BAD_PARAMETERS;
+	if (!ptp_operation_issupported (params, PTP_OC_GetStorageIDs) ||
+	    !ptp_operation_issupported (params, PTP_OC_GetStorageInfo)) {
+		GP_LOG_D ("pentax-storage[%s]: body does not implement "
+			  "GetStorageIDs/GetStorageInfo", context ? context : "-");
+		return 0;
+	}
+
+	array_init (&sids);
+	if (ptp_getstorageids (params, &sids) != PTP_RC_OK) {
+		GP_LOG_D ("pentax-storage[%s]: GetStorageIDs failed",
+			  context ? context : "-");
+		return 0;
+	}
+	if (sids.len == 0) {
+		GP_LOG_D ("pentax-storage[%s]: body reports no storages",
+			  context ? context : "-");
+		free_array (&sids);
+		return 0;
+	}
+
+	for (i = 0; i < sids.len; i++) {
+		uint16_t res;
+
+		memset (&info, 0, sizeof (info));
+		res = ptp_getstorageinfo (params, sids.val[i], &info);
+		if (res != PTP_RC_OK) {
+			GP_LOG_D ("pentax-storage[%s]: GetStorageInfo(0x%08x) "
+				  "failed 0x%04x", context ? context : "-",
+				  (unsigned int) sids.val[i], res);
+			continue;
+		}
+		/* MB rather than bytes: these lines are read by a human correlating
+		 * them against a Clog, and gigabyte-scale byte counts are unreadable. */
+		GP_LOG_E ("pentax-storage[%s]: id=0x%08x type=0x%04x "
+			  "total=%llu MB free=%llu MB free_images=%u used=%llu MB",
+			  context ? context : "-", (unsigned int) sids.val[i],
+			  info.StorageType,
+			  (unsigned long long) (info.MaxCapability / 1024ULL / 1024ULL),
+			  (unsigned long long) (info.FreeSpaceInBytes / 1024ULL / 1024ULL),
+			  (unsigned int) info.FreeSpaceInImages,
+			  (unsigned long long) ((info.MaxCapability > info.FreeSpaceInBytes)
+					      ? (info.MaxCapability - info.FreeSpaceInBytes)
+					        / 1024ULL / 1024ULL
+					      : 0ULL));
+		free (info.StorageDescription);
+		free (info.VolumeLabel);
+		reported++;
+	}
+	free_array (&sids);
+	return reported;
+}

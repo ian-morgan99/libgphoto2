@@ -12885,6 +12885,12 @@ _put_Pentax_AutofocusDrive (CONFIG_PUT_ARGS)
 		conditions.af_mode, release_mode);
 	ptpres = ptp_pentax_initiate_capture (params, release_mode, 1, 0, 0, 0);
 	if (ptpres != PTP_RC_OK) {
+		/* StoreFull is the one refusal an operator can act on, and it is invisible
+		 * without the card's free space: translate_ptp_result turns 0x200c into GP -8
+		 * and pgphoto discards that. Query storage here so the Clog says whether the
+		 * body is actually out of room. (#405) */
+		if (ptpres == PTP_RC_StoreFull)
+			pentax_report_storage_info (params, "af-drive-storefull");
 		gp_context_status (ptp_context_get (params->data),
 			_("Pentax autofocus drive InitiateCapture failed with response "
 			"0x%04x."), ptpres);
