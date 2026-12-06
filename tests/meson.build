@@ -2,6 +2,12 @@ gp_test_env = gp_port_test_env + [
   'CAMLIBS=@0@'.format(':'.join(camlib_paths)),
 ]
 
+# pentax_report_storage_info() (#405) calls ptp_getstorageids/ptp_getstorageinfo,
+# which live in camlibs/ptp2/ptp.c. Every target below compiles pentax-utils.c
+# without ptp.c, so they need the inert link stubs or the whole host build fails
+# at link. See tests/ptp-storage-stubs.c for why they report no storages.
+ptp_storage_stubs_source = files('ptp-storage-stubs.c')
+
 test_ability_collisions = executable(
   'test-ability-pid-collisions',
   'test-ability-pid-collisions.c',
@@ -74,7 +80,7 @@ pentax_session_source = custom_target(
 test_pentax_session = executable(
   'test-pentax-session',
   'test-pentax-session.c', pentax_session_source,
-  '../camlibs/ptp2/pentax-utils.c',
+  '../camlibs/ptp2/pentax-utils.c', ptp_storage_stubs_source,
   include_directories: include_directories('..', '../camlibs/ptp2'),
   dependencies: libgphoto2_dep,
 )
@@ -93,7 +99,7 @@ pentax_bulb_action_source = custom_target(
 test_pentax_bulb_action = executable(
   'test-pentax-bulb-action',
   'test-pentax-bulb-action.c', pentax_bulb_action_source,
-  '../camlibs/ptp2/pentax-utils.c',
+  '../camlibs/ptp2/pentax-utils.c', ptp_storage_stubs_source,
   include_directories: include_directories('..', '../camlibs/ptp2'),
   dependencies: libgphoto2_dep,
 )
@@ -102,7 +108,7 @@ test('test-pentax-bulb-action', test_pentax_bulb_action)
 test_pentax_utils_exe = executable(
   'test-pentax-utils',
   'test-pentax-utils.c',
-  '../camlibs/ptp2/pentax-utils.c',
+  '../camlibs/ptp2/pentax-utils.c', ptp_storage_stubs_source,
   include_directories: include_directories('../camlibs/ptp2'),
   dependencies: libgphoto2_dep,
 )
@@ -120,7 +126,7 @@ test(
 test_pentax_reconcile_exe = executable(
   'test-pentax-reconcile',
   'test-pentax-reconcile.c',
-  '../camlibs/ptp2/pentax-utils.c',
+  '../camlibs/ptp2/pentax-utils.c', ptp_storage_stubs_source,
   include_directories: include_directories('../camlibs/ptp2'),
   dependencies: libgphoto2_dep,
 )

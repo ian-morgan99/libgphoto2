@@ -4,6 +4,13 @@
 #include <stddef.h>
 #include <stdint.h>
 
+/* pentax_report_storage_info() takes a PTPParams *, so this header is not
+ * self-contained without ptp.h. It compiled for months only because every
+ * consumer (library.c, config.c) happened to include ptp.h first; the
+ * standalone unit test includes this header alone and fails with
+ * "unknown type name 'PTPParams'". Same convention as pentax-publication.h. */
+#include "ptp.h"
+
 typedef struct {
 	unsigned char *data;
 	size_t size;
