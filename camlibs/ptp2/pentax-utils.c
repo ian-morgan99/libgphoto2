@@ -2544,14 +2544,23 @@ pentax_wait_for_idle (int (*read_cb) (void *user_data, unsigned char **data,
  *
  * PTP_RC_StoreFull (0x200c) is translated by translate_ptp_result() to
  * GP_ERROR_FIXED_LIMIT_EXCEEDED, which pgphoto then discards: an AF request or a
- * capture comes back as -8/-115 with nothing in the log saying why. The body only
- * sends StoreFull when its own card cannot accept the file, so the missing fact is
- * how much room the card actually has. Measured on the rig 2026-12-03: 40 AF drives
- * succeeded between 14:54 and 16:50 with zero StoreFull, a capture landed at 15:37,
- * and from 19:36 onward every InitiateCapture -- AF and normal alike -- was refused
- * with 0x200c. That is the shape of a card filling up, and docs/
- * issue-capture-delivery-camera-busy.md already records the identical signature
- * (0x200c then -115) being resolved by freeing space on the body's SD card.
+ * capture comes back with nothing in the log saying why. The body only sends
+ * StoreFull when its own card cannot accept the file, so the missing fact is how
+ * much room the card actually has.
+ *
+ * Be precise about measured versus inferred. translate_ptp_result() yields -8 for
+ * 0x200c, and nothing in camlibs/ptp2 or libgphoto2 returns GP_ERROR_NO_SPACE
+ * (-115); the -115 seen on the rig is produced downstream, since pgphoto passes
+ * gphoto2 codes through as the capture state and carries the string
+ * "GP_ERROR_NO_SPACE -115". The step that turns a full card into -115 rather than
+ * -8 has not been traced. Either way the operator-visible fact is unchanged, and
+ * it is the fact this function supplies: docs/issue-capture-delivery-camera-busy.md
+ * records 0x200c followed by -115 being resolved by freeing space on the card.
+ *
+ * Measured on the rig 2026-12-03: 40 AF drives succeeded between 14:54 and 16:50
+ * with zero StoreFull, a capture landed at 15:37, and from 19:36 onward every
+ * InitiateCapture -- AF and normal alike -- was refused with 0x200c. That is the
+ * shape of a card filling up.
  *
  * This queries GetStorageInfo and reports per-storage figures. It never fails the
  * caller: a camera that does not implement the operation, or answers with an error,
