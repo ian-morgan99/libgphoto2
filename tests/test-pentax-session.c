@@ -115,6 +115,10 @@ static void fixture (uint16_t first)
     camera.pl = &private;
     camera.port = &port;
     port.type = GP_PORT_USB;
+    /* PC-LV-capable model by default: the reconcile LV-property read (and the
+     * expectations below that include 'P') only happen on such bodies since
+     * issue #171. Non-PC-LV models are exercised explicitly in main(). */
+    private.params.pentax.model_no = PENTAX_MODEL_K3_MARK_III;
     private_frees = params_frees = 0;
 #if defined(HAVE_ICONV) && defined(HAVE_LANGINFO_H)
     private.params.cd_ucs2_to_locale = private.params.cd_locale_to_ucs2 = (iconv_t)-1;
@@ -296,6 +300,15 @@ int main (void)
         else
             unsetenv ("LIBGPHOTO2_PENTAX_RECOVER_UNREADABLE_SESSION");
     }
+
+    /* Issue #171: a non-PC-LV model (K-1 II) has no LV-mode property to read.
+     * Reconcile must not read it (no 'P'), must not treat its absence as
+     * positive evidence of another owner, and an idle conditions read must
+     * recover the stale session without arming recovery_required. */
+    fixture (PTP_RC_SessionAlreadyOpened);
+    private.params.pentax.model_no = PENTAX_MODEL_K1_MARK_II;
+    run (1, GP_OK, "OCXRSOC");
+    CHECK (!private.params.pentax.recovery_required);
 
     /* Generic-camera branches keep their historical wire sequence. */
     fixture (PTP_RC_OK); run (0, GP_OK, "O");

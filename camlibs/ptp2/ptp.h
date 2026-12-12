@@ -364,6 +364,11 @@ enum pentax_transfer_file_format {
 #define PTP_DPC_PENTAX_CompositionAdjustment		0xd02a
 #define PTP_DPC_PENTAX_FocusPeaking			0xd02b
 #define PTP_DPC_PENTAX_CustomImageCrossProcess		0xd02c
+/* IT2 2.6.2.5 MtpDevPropCode.cs: UsbLiveViewMode = 53301 (0xd035),
+ * ExposureBrackettingStep = 53269 (0xd015, defined above). Verified by
+ * direct conversion 2026-12-12: an earlier draft of the #171 fix swapped
+ * these on a misconversion (53301 is 0xd035, not 0xd02d) and was reverted
+ * before landing. 0xd02d has no IT2 name in the bundled tree. */
 #define PTP_DPC_PENTAX_CustomImageUserFilter		0xd02d
 #define PTP_DPC_PENTAX_UsbLiveViewMode			0xd035
 #define PTP_DPC_PENTAX_LiveViewAFPosition		0xd036

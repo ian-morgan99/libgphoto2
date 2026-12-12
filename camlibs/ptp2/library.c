@@ -11865,24 +11865,43 @@ pentax_reconcile_reused_session (PTPParams *params, GPContext *context)
 	gp_context_status (context,
 		_("Observing Pentax camera state."));
 
-	if (PTP_RC_OK == ptp_getdevicepropvalue (params,
-			PTP_DPC_PENTAX_UsbLiveViewMode, &value, PTP_DTC_UINT8)) {
-		params->pentax.live_view_original_value = value.u8;
-		params->pentax.live_view_original_valid = 1;
-		live_view_idle = (value.u8 == 0);
-		if (value.u8 == 1) {
-			params->inliveview = 1;
+	/* Only PC-LV-capable bodies expose the LV-mode property (IT2 gates it the
+	 * same way). On models without PC-LV support (K-1 II family) the property
+	 * is a null placeholder that can never be read; treating that unreadable
+	 * read as positive evidence of another owner armed recovery-required on
+	 * every cold session and the body then refused electronic focus drive
+	 * (issue #171). For those models LV state is not-applicable here: the
+	 * GetAllConditions observation below still decides idle/unsafe. */
+	if (pentax_model_supports_pc_live_view (params->pentax.model_no)) {
+		if (PTP_RC_OK == ptp_getdevicepropvalue (params,
+				PTP_DPC_PENTAX_UsbLiveViewMode, &value, PTP_DTC_UINT8)) {
+			params->pentax.live_view_original_value = value.u8;
+			params->pentax.live_view_original_valid = 1;
+			live_view_idle = (value.u8 == 0);
+			if (value.u8 == 1) {
+				params->inliveview = 1;
+				positive_evidence = 1;
+				GP_LOG_D ("reconciliation: PC live view is active; "
+					"original d035=%u recorded", value.u8);
+			}
+		} else {
+			/* An unreadable LV-mode property on a PC-LV-capable body is
+			 * unknown, not idle. Deliberately NOT treated as recoverable:
+			 * the documented reconnect applies to an unreadable
+			 * GetAllConditions, and a blind close/reset here could drop a
+			 * live view another client is still using. */
 			positive_evidence = 1;
-			GP_LOG_D ("reconciliation: PC live view is active; "
-				"original d035=%u recorded", value.u8);
+			GP_LOG_E ("reconciliation: could not read d035");
 		}
 	} else {
-		/* An unreadable d035 is unknown, not idle. Deliberately NOT treated as
-		 * recoverable: the documented reconnect applies to an unreadable
-		 * GetAllConditions, and a blind close/reset here could drop a live view
-		 * another client is still using. */
-		positive_evidence = 1;
-		GP_LOG_E ("reconciliation: could not read d035");
+		/* Not-applicable counts as idle for this observation: there is no
+		 * PC-LV property to be active, and the conditions read below is
+		 * the sole idle/unsafe decider. Without this, live_view_idle
+		 * stays 0 and reconcile reports not-idle on every K-1 II
+		 * session regardless of conditions. */
+		live_view_idle = 1;
+		GP_LOG_D ("reconciliation: model %u has no PC-LV property; "
+			"LV state not applicable", params->pentax.model_no);
 	}
 
 	if (PTP_RC_OK == ptp_pentax_get_all_conditions (params, &data, &size)) {
