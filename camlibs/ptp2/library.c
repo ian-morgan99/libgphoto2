@@ -9676,13 +9676,34 @@ handleregular:
 		}
 		break;
 	}
-	case PTP_EC_DeviceInfoChanged:
+	case PTP_EC_DeviceInfoChanged: {
+		PTPDeviceInfo refreshed;
+		uint16_t refresh_ret;
+
 		*eventtype = GP_EVENT_UNKNOWN;
 		*eventdata = aprintf("PTP Deviceinfo changed");
-		C_PTP_REP (ptp_getdeviceinfo (params, &params->deviceinfo));
-		CR (fixup_cached_deviceinfo (camera, &params->deviceinfo));
+		/* Read into a temporary and replace atomically, matching the
+		 * post-vendor-enable refresh in camera_init. Writing straight into
+		 * params->deviceinfo leaked the old arrays (ptp_unpack_DI memsets
+		 * the struct) and, on a failed or partial re-read, left the cache
+		 * zeroed -- after which ptp_operation_issupported() denied
+		 * operations the body advertises (issue #170: DeleteObject missing
+		 * from the cache at delete time). On failure keep the last good
+		 * DeviceInfo rather than destroying it. */
+		memset (&refreshed, 0, sizeof (refreshed));
+		refresh_ret = ptp_getdeviceinfo (params, &refreshed);
+		if (refresh_ret == PTP_RC_OK) {
+			ptp_free_deviceinfo (&params->deviceinfo);
+			params->deviceinfo = refreshed;
+			CR (fixup_cached_deviceinfo (camera, &params->deviceinfo));
+		} else {
+			ptp_free_deviceinfo (&refreshed);
+			GP_LOG_E ("DeviceInfoChanged re-read failed with 0x%04x; "
+				  "keeping the previous cached DeviceInfo", refresh_ret);
+		}
 		print_debug_deviceinfo(params, &params->deviceinfo);
 		break;
+	}
 	case PTP_EC_DevicePropChanged: {
 		char			*name, *content;
 		PTPDevicePropDesc	dpd;
