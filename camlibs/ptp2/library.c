@@ -4521,7 +4521,18 @@ add_objectid_and_upload (Camera *camera, CameraFilePath *path, GPContext *contex
 	info.preview.height	= oi->ThumbPixHeight;
 	info.preview.size	= oi->ThumbSize;
 	GP_LOG_D ("setting fileinfo in fs");
-	return gp_filesystem_set_info_noop(camera->fs, path->folder, path->name, info, context);
+	ret = gp_filesystem_set_info_noop(camera->fs, path->folder, path->name, info, context);
+	if (ret == GP_OK) {
+		/* Mark announced (#142): the capture path has handed this object
+		 * to the consumer. The ObjectAdded event poll will re-announce
+		 * the same handle; the handler suppresses the duplicate instead
+		 * of crashing consumers that cannot tolerate a second
+		 * FILE_ADDED for one capture. */
+		PTPObject *ob = NULL;
+		if (ptp_find_object_in_cache (params, newobject, &ob) == PTP_RC_OK && ob)
+			ob->flags |= PTPOBJECT_ANNOUNCED;
+	}
+	return ret;
 }
 
 /**
@@ -9665,6 +9676,22 @@ handleregular:
 		CR (add_object_to_fs_and_path (camera, event.Param1, path, context));
 
 		C_PTP (ptp_find_object_in_cache (params, event.Param1, &ob));
+
+		/* Duplicate suppression (#142): if the synchronous capture path
+		 * already downloaded and announced this handle, do not emit a
+		 * second FILE_ADDED. pgphoto SIGSEGVs on the duplicate (2/2
+		 * observed); the producer must not hand it out twice. Report
+		 * TIMEOUT (nothing new) and let the caller poll again. */
+		if (ob->flags & PTPOBJECT_ANNOUNCED) {
+			GP_LOG_D ("ObjectAdded 0x%08x already announced by the "
+				  "capture path; suppressing duplicate "
+				  "FILE_ADDED (issue #142)", event.Param1);
+			free (path);
+			*eventtype = GP_EVENT_TIMEOUT;
+			*eventdata = NULL;
+			break;
+		}
+		ob->flags |= PTPOBJECT_ANNOUNCED;
 
 		if (ob->oi.ObjectFormat == PTP_OFC_Association) { /* new folder! */
 			*eventtype = GP_EVENT_FOLDER_ADDED;

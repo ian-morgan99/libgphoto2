@@ -4017,6 +4017,11 @@ struct _PTPObject {
 #define PTPOBJECT_DIRECTORY_LOADED	(1<<3)
 #define PTPOBJECT_PARENTOBJECT_LOADED	(1<<4)
 #define PTPOBJECT_STORAGEID_LOADED	(1<<5)
+/* Set when the synchronous capture path has already downloaded and announced
+ * this object (issue #142). The ObjectAdded event poll re-announces the same
+ * handle afterwards; without this flag the consumer receives a duplicate
+ * GP_EVENT_FILE_ADDED for one capture, which crashes pgphoto. */
+#define PTPOBJECT_ANNOUNCED		(1<<6)
 
 	PTPObjectInfo	oi;
 	uint32_t	canon_flags;
