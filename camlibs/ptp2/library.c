@@ -3444,6 +3444,26 @@ camera_exit (Camera *camera, GPContext *context)
 				exit_result = ptp_pentax_set_vendor_mode (params,
 					params->pentax.model_no, 0,
 					params->pentax.vendor_ext_version, &function_flags);
+				/* Bounded retry on the transient busy class only
+				 * (issue #141 item 6): teardown while the body is still
+				 * task-changing answers 0x2019; a short bounded retry
+				 * lets ordinary close succeed instead of leaving
+				 * vendor_mode_unknown for the next session to reconcile.
+				 * Every other code keeps the single-attempt behaviour. */
+				{
+					int attempt;
+					for (attempt = 1; attempt <= 5 && exit_result == PTP_RC_DeviceBusy; attempt++) {
+						if (gp_context_cancel (context) ==
+						    GP_CONTEXT_FEEDBACK_CANCEL)
+							break;
+						GP_LOG_D ("Pentax vendor mode disable busy (0x2019) "
+							"attempt %d; retrying", attempt);
+						usleep (200000);
+						exit_result = ptp_pentax_set_vendor_mode (params,
+							params->pentax.model_no, 0,
+							params->pentax.vendor_ext_version, &function_flags);
+					}
+				}
 				if (exit_result != PTP_RC_OK) {
 					GP_LOG_E ("Pentax vendor mode disable failed with 0x%04x; "
 						"camera state unknown, next session must reconcile",
