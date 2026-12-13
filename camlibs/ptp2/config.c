@@ -9858,6 +9858,20 @@ _pentax_wait_for_idle (PTPParams *params, PentaxConditions *conditions)
 			return GP_ERROR_CANCEL;
 		ret = ptp_pentax_get_all_conditions (params, &condition_data,
 			&condition_size);
+		if (ret == PTP_RC_DeviceBusy) {
+			/* Transient class (issue #119): the body rejects conditions
+			 * polling while task-changing. Retry within the same bounded
+			 * budget instead of failing the write; every other non-OK
+			 * code still returns immediately (no arbitrary transport
+			 * retries). Cancellation is re-checked per attempt above. */
+			free (condition_data);
+			condition_data = NULL;
+			GP_LOG_D ("Pentax post-write wait attempt %u: conditions "
+				"poll transiently busy (0x2019); retrying", attempt);
+			if (attempt < 10)
+				usleep (100000);
+			continue;
+		}
 		if (ret != PTP_RC_OK) {
 			free (condition_data);
 			return translate_ptp_result (ret);
@@ -10117,6 +10131,15 @@ _pentax_verify_property_value (PTPParams *params, uint32_t property,
 		condition_size = 0;
 		ret = ptp_pentax_get_all_conditions (params, &condition_data,
 			&condition_size);
+		if (ret == PTP_RC_DeviceBusy) {
+			/* Transient class (issue #119): retry within the same bounded
+			 * budget; other non-OK codes still return immediately. */
+			free (condition_data);
+			GP_LOG_D ("Pentax property 0x%04x verification attempt %u "
+				"deferred: conditions poll transiently busy (0x2019)",
+				property, attempt);
+			continue;
+		}
 		if (ret != PTP_RC_OK) {
 			free (condition_data);
 			return translate_ptp_result (ret);
@@ -10143,6 +10166,14 @@ _pentax_verify_property_value (PTPParams *params, uint32_t property,
 			 * is confirmed to answer for 0x5005 -- returns exactly what it
 			 * returned before. */
 			return GP_ERROR_NOT_SUPPORTED;
+		if (ret == PTP_RC_DeviceBusy) {
+			/* Transient class (issue #119): the read-back itself was
+			 * rejected while task-changing; retry next attempt. */
+			GP_LOG_D ("Pentax property 0x%04x verification attempt %u "
+				"deferred: read-back transiently busy (0x2019)",
+				property, attempt);
+			continue;
+		}
 		if (ret != PTP_RC_OK)
 			return translate_ptp_result (ret);
 		_pentax_propvalue_text (datatype, &actual, format, actual_text,
