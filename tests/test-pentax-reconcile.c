@@ -428,14 +428,36 @@ main (void)
         CHECK (!strcmp (names[0], "IMG_0002.DNG"));
 
         /* A stale RAW+JPEG hint with no actual companion must not hold a
-         * RAW-only capture until the reconciliation timeout. */
+         * RAW-only capture until the reconciliation timeout. Issue #73:
+         * the hint still expects an extra, so done requires the idle state
+         * to persist across 3 consecutive samples (bounded confirmation,
+         * ~600 ms) rather than the first idle sample -- but it must NOT
+         * spin to the 60 s timeout. */
         mock_reset (&mock);
         mock.writing_format = 2;
         count = -1;
         ret = pentax_reconcile_extra_candidates (&ops, 4, 60000, 0, names, &count);
         CHECK (ret == GP_OK);
         CHECK (count == 0);
-        CHECK (mock.conditions_calls == 1);
+        CHECK (mock.conditions_calls == 3);
+
+        /* Issue #73 idle-gap case: dual-format hint, first sample idle/empty
+         * (transient gap), companion appears on the second sample. The
+         * reconciler must NOT declare done on the first idle sample; it
+         * must keep polling and consume the companion. */
+        mock_reset (&mock);
+        mock.handles[0] = 901;
+        mock.handle_count = 1;
+        mock.names[0] = "IMG_0003.JPG";
+        mock.conditions_empty_first = 1;   /* sample 1: idle/empty gap */
+        mock.writing_format = 2;           /* RAW+JPEG hint */
+        count = -1;
+        ret = pentax_reconcile_extra_candidates (&ops, 4, 60000, 0, names, &count);
+        CHECK (ret == GP_OK);
+        CHECK (count == 1);
+        CHECK (mock.transfer_calls == 1);
+        CHECK (mock.delete_calls == 1);
+        CHECK (!strcmp (names[0], "IMG_0003.JPG"));
 
 		/* 12. +524 is the generic WritingFormatSetting: 2=RAW+JPEG, while
 		 * 0=JPEG, 1=RAW, and 3=TIFF do not advertise a companion. */

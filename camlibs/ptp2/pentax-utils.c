@@ -2158,6 +2158,16 @@ pentax_reconcile_extra_candidates (const PentaxReconcileOps *ops,
 	int count = 0;
 	int ret = GP_OK;
 	unsigned int required_count = min_count;
+	/* Idle-confirmation streak (issue #73): a dual-format capture can show a
+	 * transient idle/empty gap before its companion candidate appears.
+	 * Declaring done on the first idle sample would clear the output
+	 * obligation and admit the next shutter before the companion exists.
+	 * When the format hint (+524) expects more extras than reconciled so
+	 * far, require the idle state to persist across several consecutive
+	 * samples before done. When the hint expects nothing more (RAW-only),
+	 * one idle sample suffices -- preserving the stale-+524 fix. */
+	int idle_streak = 0;
+	unsigned int hinted_count = 0;
 
 	if (!ops || !reconciled_count) {
 		if (reconciled_count)
@@ -2218,6 +2228,7 @@ pentax_reconcile_extra_candidates (const PentaxReconcileOps *ops,
 		{
 			unsigned int reported_count =
 				pentax_expected_extra_candidates (cdata, csize);
+			hinted_count = reported_count;
 			GP_LOG_D ("pentax reconciliation conditions +524=%u "
 				"format-extra-hint=%u explicit-required=%u field32=0x%08x "
 				"field36=0x%08x field104=0x%08x cycle-active=%d",
@@ -2249,8 +2260,22 @@ pentax_reconcile_extra_candidates (const PentaxReconcileOps *ops,
 				 * RAW-only capture spinning, but an active/processing camera is
 				 * not yet proof that all candidates have been published. */
 				if ((unsigned int)count >= required_count && !cycle_active) {
-					done = 1;
-					goto out;
+					/* Idle-gap guard (issue #73): if the format hint still
+					 * expects extras we have not reconciled, one idle sample
+					 * may be a transient gap before the companion appears.
+					 * Require 3 consecutive idle samples (~600 ms at the
+					 * 200 ms poll) before declaring done in that case. */
+					int need_confirm = ((unsigned int)count < hinted_count) ? 3 : 1;
+					idle_streak++;
+					if (idle_streak >= need_confirm) {
+						done = 1;
+						goto out;
+					}
+					GP_LOG_D ("reconciliation idle sample %d/%d while format "
+						"hint expects %u extras (%d reconciled); confirming",
+						idle_streak, need_confirm, hinted_count, count);
+				} else {
+					idle_streak = 0;
 				}
 				clock_gettime (CLOCK_MONOTONIC, &now);
 				if ((now.tv_sec - start.tv_sec) * 1000 +
@@ -2341,6 +2366,7 @@ pentax_reconcile_extra_candidates (const PentaxReconcileOps *ops,
 		}
 
 		count++;
+		idle_streak = 0;
 		*reconciled_count = count;
 		GP_LOG_D ("reconciled extra candidate %u (%s) [%d/%d]",
 			handle, names ? names[count - 1] : "?", count, max_count);
