@@ -11311,8 +11311,10 @@ _put_Pentax_CardWritingMode (CONFIG_PUT_ARGS)
  * writing mode (0x9004): "Memory card" enables writing to the first slot,
  * "Internal RAM" disables it (the camera always writes to its internal
  * buffer when tethered).  The get handler reports the session-local cache
- * exactly like pentaxcardwritingmode; the put handler maps the two generic
- * choices onto the 0x9004 bitmask.  Gated to the same dual-slot models as
+ * exactly like pentaxcardwritingmode.  The put handler FAILS CLOSED
+ * (issue #60): generic capturetarget must never rewrite the 0x9004
+ * bitmask -- slot selection belongs to pentaxcardwritingmode, which
+ * preserves the full mask.  Gated to the same dual-slot models as
  * the card-writing-mode control, so single-slot bodies stay fail-closed. */
 static int
 _get_Pentax_CaptureTarget (CONFIG_GET_ARGS)
@@ -11344,29 +11346,21 @@ static int
 _put_Pentax_CaptureTarget (CONFIG_PUT_ARGS)
 {
 	PTPParams *params = &camera->pl->params;
-	const char *value;
-	uint32_t mode;
-	uint16_t rc;
 
+	/* Issue #60 safety gate: generic capturetarget is NOT the SD-card
+	 * writing mode. IT2 exposes SD1/SD2 writing as explicit checkboxes
+	 * (MainWindow SD1WritingModeChk/SD2WritingModeChk) -- a distinct user
+	 * setting. Mapping a generic client's capturetarget=1 onto 0x9004
+	 * mode=1 would silently clear an SD2-only or both-slots configuration,
+	 * and mode=0 would disable both slots. Fail closed: the honest control
+	 * is pentaxcardwritingmode, which preserves the full bitmask. The
+	 * getter above remains read-only reporting. */
+	GP_LOG_E ("pentax capturetarget: refusing to map generic capture "
+		"destination onto SD card-writing mode (0x9004); use "
+		"pentaxcardwritingmode for slot selection (issue #60)");
 	if (!params->pentax.supported_model || !params->pentax.vendor_mode_enabled)
 		return GP_ERROR_NOT_SUPPORTED;
-	if (!pentax_model_supports_card_writing_mode (params->pentax.model_no))
-		return GP_ERROR_NOT_SUPPORTED;
-	CR (gp_widget_get_value (widget, &value));
-	if (!strcmp (value, N_("Memory card")))
-		mode = 1; /* SD1 */
-	else if (!strcmp (value, N_("Internal RAM")))
-		mode = 0;
-	else
-		return GP_ERROR_BAD_PARAMETERS;
-	rc = ptp_pentax_set_card_writing_mode (params, mode);
-	if (rc == PTP_RC_OK) {
-		params->pentax.sd1_writing_mode = mode & 1;
-		params->pentax.sd2_writing_mode = mode & 2;
-		return GP_OK;
-	}
-	/* Fail-closed: on error the cache keeps its last values, mirroring IT2. */
-	return translate_ptp_result (rc);
+	return GP_ERROR_NOT_SUPPORTED;
 }
 
 /* Writing file format (0xd01b) — generic imageformat / imagequality widgets
