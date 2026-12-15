@@ -1136,6 +1136,14 @@ main (void)
 		};
 		const unsigned char no_soi[] = {0, 0xff, 0xd9};
 		const unsigned char no_eoi[] = {0xff, 0xd8, 1, 0xff};
+		int invalid = pentax_jpeg_bounds (no_soi, sizeof (no_soi),
+			&jpeg_offset, &jpeg_length);
+		CHECK (pentax_preview_retry_invalid_jpeg (PENTAX_MODEL_K1_MARK_II, invalid, 0, 1, 7));
+		CHECK (!pentax_preview_retry_invalid_jpeg (PENTAX_MODEL_K1_MARK_II, invalid, 1, 2, 45));
+		CHECK (!pentax_preview_retry_invalid_jpeg (PENTAX_MODEL_K1_MARK_II, invalid, 0, 30, 1200));
+		CHECK (!pentax_preview_retry_invalid_jpeg (PENTAX_MODEL_K1_MARK_II, invalid, 0, 1, 1500));
+		CHECK (!pentax_preview_retry_invalid_jpeg (PENTAX_MODEL_K1_MARK_II, GP_OK, 0, 1, 7));
+		CHECK (!pentax_preview_retry_invalid_jpeg (PENTAX_MODEL_K1, invalid, 0, 1, 7));
 		CHECK (pentax_jpeg_bounds (framed_jpeg, sizeof (framed_jpeg),
 			&jpeg_offset, &jpeg_length) == GP_OK);
 		CHECK ((jpeg_offset == 2) && (jpeg_length == 6));

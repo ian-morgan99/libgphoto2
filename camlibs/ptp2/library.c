@@ -3848,7 +3848,8 @@ camera_capture_preview (Camera *camera, CameraFile *file, GPContext *context)
 		struct timespec preview_start, preview_now;
 		size_t jpeg_offset = 0, jpeg_length = 0;
 		unsigned int attempts = 0, elapsed_ms = 0;
-		int result, cancelled = 0;
+		int result = GP_ERROR_CORRUPTED_DATA, cancelled = 0;
+		int retry, retried_invalid_jpeg = 0;
 
 		if (!params->pentax.vendor_mode_enabled)
 			return GP_ERROR_NOT_SUPPORTED;
@@ -3902,9 +3903,19 @@ camera_capture_preview (Camera *camera, CameraFile *file, GPContext *context)
 			clock_gettime (CLOCK_MONOTONIC, &preview_now);
 			elapsed_ms = (unsigned int)((preview_now.tv_sec - preview_start.tv_sec) * 1000 +
 				(preview_now.tv_nsec - preview_start.tv_nsec) / 1000000);
-			if (pentax_live_view_frame_should_retry (ret, attempts, elapsed_ms, size))
+			retry = pentax_live_view_frame_should_retry (ret, attempts, elapsed_ms, size);
+			if (ret == PTP_RC_OK) {
+				result = pentax_jpeg_bounds (data, size, &jpeg_offset, &jpeg_length);
+				retry = pentax_preview_retry_invalid_jpeg (params->pentax.model_no,
+					result, retried_invalid_jpeg, attempts, elapsed_ms);
+				if (retry) {
+					retried_invalid_jpeg = 1;
+					GP_LOG_D ("Discarding invalid K-1 II preview (%u bytes); requesting one replacement", size);
+				}
+			}
+			if (retry)
 				usleep (33000);
-		} while (pentax_live_view_frame_should_retry (ret, attempts, elapsed_ms, size));
+		} while (retry);
 		/* Say plainly when nothing was ever attempted. "get-frame returned
 		 * 0x0000 (0 bytes, 0 attempts)" reads as a frame fetch that succeeded
 		 * and came back empty, which is not what happened and sent diagnosis
@@ -3918,6 +3929,7 @@ camera_capture_preview (Camera *camera, CameraFile *file, GPContext *context)
 				ret, size, attempts, elapsed_ms);
 		if (cancelled || (ret != PTP_RC_OK)) {
 			uint16_t restore_ret = pentax_restore_live_view (params, 0);
+			free (data);
 			gp_context_status (context,
 				_("Pentax preview stage restore-after-frame returned 0x%04x."),
 				restore_ret);
@@ -3931,7 +3943,6 @@ camera_capture_preview (Camera *camera, CameraFile *file, GPContext *context)
 				return GP_ERROR_TIMEOUT;
 			return translate_ptp_result (ret);
 		}
-		result = pentax_jpeg_bounds (data, size, &jpeg_offset, &jpeg_length);
 		if (result == GP_OK)
 			result = gp_file_append (file, (char *)data + jpeg_offset, jpeg_length);
 		if (result == GP_OK)

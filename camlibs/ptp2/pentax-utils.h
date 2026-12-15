@@ -569,6 +569,8 @@ int pentax_live_view_zoom_fallback (uint8_t requested, uint16_t response,
 int pentax_live_view_frame_should_retry (uint16_t response,
 	unsigned int attempts, unsigned int elapsed_ms,
 	unsigned int data_size);
+int pentax_preview_retry_invalid_jpeg (uint32_t model_no, int jpeg_result,
+	int already_retried, unsigned int attempts, unsigned int elapsed_ms);
 int pentax_parse_conditions (const unsigned char *data, size_t size,
 	PentaxConditions *conditions);
 /* True only when the conditions frame permits a vendor-property write. */

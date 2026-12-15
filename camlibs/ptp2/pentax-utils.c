@@ -698,6 +698,24 @@ pentax_live_view_zoom_fallback (uint8_t requested, uint16_t response,
 	return 1;
 }
 
+static int
+pentax_preview_retry_in_budget (unsigned int attempts, unsigned int elapsed_ms)
+{
+	return attempts < 30 && elapsed_ms < 1500;
+}
+
+int
+pentax_preview_retry_invalid_jpeg (uint32_t model_no, int jpeg_result,
+		int already_retried, unsigned int attempts, unsigned int elapsed_ms)
+{
+	/* A K-1 II returned 0x2001 and 32428 bytes with no JPEG SOI. IT2
+	 * discards an undecodable frame and keeps polling in the same session.
+	 * Allow one replacement inside the existing frame acquisition budget. */
+	return model_no == PENTAX_MODEL_K1_MARK_II &&
+		jpeg_result == GP_ERROR_CORRUPTED_DATA && !already_retried &&
+		pentax_preview_retry_in_budget (attempts, elapsed_ms);
+}
+
 int
 pentax_live_view_frame_should_retry (uint16_t response,
 		unsigned int attempts, unsigned int elapsed_ms,
@@ -716,7 +734,7 @@ pentax_live_view_frame_should_retry (uint16_t response,
 	 * the live view restored. */
 	if ((response == 0xa008) ||
 	    ((response == 0x2002) && (data_size == 0)))
-		return (attempts < 30) && (elapsed_ms < 1500);
+		return pentax_preview_retry_in_budget (attempts, elapsed_ms);
 	/* A non-empty 0x2002 (genuine GeneralError with a data phase) is NOT
 	 * the K-1 II empty-frame transition; it remains terminal. */
 	return 0;

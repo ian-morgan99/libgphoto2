@@ -1,5 +1,44 @@
 # Pentax real-hardware test log
 
+## 2026-12-14 — K-1 Mark II direct PC, PTP device version 2.51
+
+USB `25fb:0183`, `usb:001,002`, Manual, ISO 100, 1/4 s, f/1.4. The exact
+Astro v130 driver pin `866eca27c` passed the physical validator's discovery and
+writable-menu tests (2 passed). In a new session, `gphoto2 --set-config
+pentaxpclvkeep=1 --stdout --capture-movie=30` printed zero frames despite a
+successful process exit. The first `0x9006` returned `0x2001` with 32,428
+payload bytes in 7 ms. The full USB data phase contains no JPEG SOI and ends
+in EOI. The driver returned `GP_ERROR_CORRUPTED_DATA`. Fresh-session conditions
+and the keep toggle matched baseline afterwards.
+
+Another retained session delivered 30/30 previews. With a 33 ms caller delay
+the median gap was 34.38 ms. Clean driver main `31153ddec` delivered 30/30 at
+34.44 ms. The patched tree delivered 30/30 at 34.57 ms. These are USB delivery
+measurements. For the controlled comparison the workstation replaced the first
+successful payload with the recorded bad bytes after USB receipt. In the normal
+`pentax-safe-preview` entry point, clean main failed at frame one. The patch
+returned a 26,187-byte JPEG in that call and exited cleanly. Replacing two
+successive payloads still returned `-102`. Natural corruption was intermittent.
+
+IT2 2.6.2.5 `RemoteAssistant/MtpDevice.cs`, `LiveViewRefreshTimer`,
+`LiveViewRefreshTask` and `MtpGetLiveViewFrameData`, polls one acquisition
+at a time at 33 ms. `MainWindow.cs` handles `LiveViewRefreshed` by trying the
+JPEG decoder and ignoring its exception. The driver keeps its existing JPEG
+validation, frame retry window and session cleanup. Only a K-1 II malformed
+payload qualifies for the additional request. K-3 III and other vendors were
+not exercised in this run.
+
+`pentax-safe-iso-roundtrip` on the patched tree offered ISO 200 from baseline
+100, returned set=-1 and timed out waiting for changed conditions. Restore
+returned 0, and a separately opened session confirmed ISO 100 and idle. The
+preview fix has no ISO setter changes. No still exposure was taken in these
+direct tests. Driver CI passed 34/34 (`meson test --no-suite no-ci`).
+
+Evidence on the bench is under patcher `out/k1ii-20261214/direct/`, including
+the original trace, payload, probe and replay source, three comparison logs,
+cadence samples and ISO receipt. The malformed payload SHA-256 is
+`ab798fe03e0edf328b1c363a37c52fd88fbf399cdad1eabacccc13fc77f3fa7f`.
+
 ## 2026-11-22 — K-01 MSC, direct PC
 
 The attached body identified as PENTAX DSC_K-01, USB 25fb:0130, one

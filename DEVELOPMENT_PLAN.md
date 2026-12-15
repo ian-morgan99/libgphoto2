@@ -1,5 +1,16 @@
 # Pentax support: executable development plan
 
+## K-1 II live preview and ISO follow-up, 2026-12-14
+
+The K-1 II PC bench reproduced a malformed successful preview response at the
+v130 driver pin. The ptp2 change allows one replacement within the existing
+preview budget. Replay against the physical camera distinguishes recovery,
+persistent corruption and normal delivery. See the dated entry in
+`docs/pentax/REAL_HARDWARE_TEST_LOG.md`. The next consumer gate is preview
+start, sustained delivery, concurrent controls and stop on the packaged head.
+Track ISO 100 → 200 separately. The direct test failed to change live conditions
+and independently confirmed ISO 100 after restoration.
+
 Status: canonical plan, revision 2026-08-21
 
 All physical-camera activity is also recorded chronologically in
