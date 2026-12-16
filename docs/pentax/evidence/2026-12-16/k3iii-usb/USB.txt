@@ -1,0 +1,473 @@
+K-3 III direct USB 25fb:0189 firmware 2.20. UTC host clock. Line numbers refer to raw text or .ptp files.
+Wed Dec 16 21:18:00 UTC 2026
+825d999b67aeb27c33284421a630a9eaacfbf046
+#define LIBGPHOTO2_ENABLE_PENTAX_RESEARCH_CAPTURE 1
+808df95a40866a93135af7a8e1b9356fc9f5747f4f55d86306dae5e9085de0f1  <workspace>/LibGphoto2/libgphoto2/_baselines/825d999b67aeb27c33284421a630a9eaacfbf046/build/camlibs/ptp2/ptp2.so
+eb853076f78881b91a9725f2b9c2c50440042515648ce2d4fe681f390abcf660  <workspace>/LibGphoto2/libgphoto2/_baselines/825d999b67aeb27c33284421a630a9eaacfbf046/build/libgphoto2_port/libusb1/usb1.so
+5969df2ba2e0d2924091b75fd1b70eed686e1bbbf31bede475b2014e22ab0134  <workspace>/LibGphoto2/libgphoto2/_baselines/825d999b67aeb27c33284421a630a9eaacfbf046/build/libgphoto2/libgphoto2.so.6
+68bc9cbac2b23cddb5e45c32e9ab1b0f0aa074ac26abe561cc9083362f62a09a  <workspace>/LibGphoto2/libgphoto2/_baselines/825d999b67aeb27c33284421a630a9eaacfbf046/build/libgphoto2_port/libgphoto2_port/libgphoto2_port.so.12
+
+ledger 1 2026-12-16T21:15:46.402Z init
+ledger 2 2026-12-16T21:15:46.492Z init rc=0 ms=91
+
+ledger 3 2026-12-16T21:15:46.587Z baseline
+ledger 4 2026-12-16T21:15:47.122Z baseline rc=0 ms=538
+6 Current: state=0; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+ptp 237 0.038778 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 385 0.509061 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 5 2026-12-16T21:15:55.283Z inventory
+ledger 6 2026-12-16T21:15:56.655Z inventory rc=0 ms=1373
+75 freeimages=75
+ptp 238 0.031532 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 1843 1.349163 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 7 2026-12-16T21:16:05.149Z preview-1
+ledger 8 2026-12-16T21:16:05.535Z preview-1 rc=1 ms=388
+
+ledger 9 2026-12-16T21:18:00.822Z on-init
+ledger 10 2026-12-16T21:18:00.896Z on-init rc=0 ms=76
+
+ledger 11 2026-12-16T21:18:00.988Z on-baseline
+ledger 12 2026-12-16T21:18:01.516Z on-baseline rc=0 ms=530
+6 Current: state=0; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+11 Current: off
+ptp 239 0.028282 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 404 0.503867 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 13 2026-12-16T21:18:01.608Z on-1
+ledger 14 2026-12-16T21:18:02.747Z on-1 rc=0 ms=1140
+3 Pentax preview stage start-PC-LV returned 0x2001.
+4 Pentax preview stage get-frame returned 0x2001 (77032 bytes, 1 attempts, 15 ms).
+
+ledger 15 2026-12-16T21:18:02.888Z after-1
+ledger 16 2026-12-16T21:18:03.000Z after-1 rc=0 ms=112
+6 Current: off
+ptp 237 0.048307 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 348 0.082530 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 17 2026-12-16T21:18:10.299Z on-5
+ledger 18 2026-12-16T21:18:17.062Z on-5 rc=0 ms=6764
+3 Pentax preview stage start-PC-LV returned 0x2001.
+4 Pentax preview stage get-frame returned 0x2001 (78093 bytes, 1 attempts, 14 ms).
+5 Pentax preview stage start-PC-LV returned 0x2001.
+6 Pentax preview stage get-frame returned 0x2001 (81494 bytes, 1 attempts, 14 ms).
+7 Pentax preview stage start-PC-LV returned 0x2001.
+8 Pentax preview stage get-frame returned 0x2001 (83075 bytes, 1 attempts, 14 ms).
+9 Pentax preview stage start-PC-LV returned 0x2001.
+10 Pentax preview stage get-frame returned 0x2001 (77993 bytes, 1 attempts, 18 ms).
+11 Pentax preview stage start-PC-LV returned 0x2001.
+12 Pentax preview stage get-frame returned 0x2001 (79155 bytes, 1 attempts, 14 ms).
+
+ledger 19 2026-12-16T21:18:17.168Z after-5
+ledger 20 2026-12-16T21:18:17.818Z after-5 rc=0 ms=651
+6 Current: state=0; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+11 Current: off
+ptp 239 0.033620 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 404 0.619583 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 21 2026-12-16T21:19:43.452Z tv
+ledger 22 2026-12-16T21:19:44.632Z tv rc=1 ms=1182
+3 shutter round trip failed: Unspecified error (-1); restore=-1
+5 stage=initial widget=00:25 conditions_shutter=25/1
+6 stage=target widget=1/16000 set_result=0 conditions_shutter=1/16000
+7 stage=restore widget=00:25 set_result=-1 conditions_shutter=1/16000
+
+ledger 23 2026-12-16T21:19:44.733Z tv-fresh
+ledger 24 2026-12-16T21:19:45.384Z tv-fresh rc=0 ms=653
+6 Current: state=0; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+11 Current: 00:25
+74 Current: code=0xd00f; datatype=0x0008; getset=1; form=2; enum-count=58; value-bytes=8; value-hex=1900000001000000
+ptp 241 0.031958 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 455 0.626330 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 25 2026-12-16T21:20:46.256Z stable
+ledger 26 2026-12-16T21:20:46.848Z stable rc=0 ms=594
+6 Current: state=0; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+11 Current: 00:25
+74 Current: 100
+94 Current: f/5
+118 Current: multi-auto
+141 Current: 0
+177 Current: off
+184 Current: code=0x5005; datatype=0x0004; getset=1; form=2; enum-count=17; value-bytes=2; value-hex=0f80
+ptp 251 0.033306 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 567 0.564675 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 27 2026-12-16T21:23:06.345Z retained30
+ledger 28 2026-12-16T21:23:10.448Z retained30 rc=0
+2 Movie capture finished (31 frames)
+ptp 239 0.030356 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 348 0.058539 ptp_usb_sendreq             (2): Sending PTP_OC 0x1016 (Set device property value) (0xd035) request...
+ptp 5481 0.998919 gp_context_status           (2): Pentax preview stage get-frame returned 0x2001 (81405 bytes, 1 attempts, 16 ms).
+ptp 10906 1.056144 gp_context_status           (2): Pentax preview stage get-frame returned 0x2001 (86234 bytes, 2 attempts, 57 ms).
+ptp 16425 1.158410 gp_context_status           (2): Pentax preview stage get-frame returned 0x2001 (87531 bytes, 3 attempts, 102 ms).
+ptp 21085 1.253331 gp_context_status           (2): Pentax preview stage get-frame returned 0x2001 (73790 bytes, 3 attempts, 94 ms).
+ptp 26281 1.351453 gp_context_status           (2): Pentax preview stage get-frame returned 0x2001 (82359 bytes, 3 attempts, 98 ms).
+ptp 30938 1.448509 gp_context_status           (2): Pentax preview stage get-frame returned 0x2001 (73744 bytes, 3 attempts, 96 ms).
+ptp 35607 1.586020 gp_context_status           (2): Pentax preview stage get-frame returned 0x2001 (73724 bytes, 4 attempts, 137 ms).
+ptp 40174 1.683388 gp_context_status           (2): Pentax preview stage get-frame returned 0x2001 (72303 bytes, 3 attempts, 97 ms).
+ptp 44639 1.781793 gp_context_status           (2): Pentax preview stage get-frame returned 0x2001 (70671 bytes, 3 attempts, 98 ms).
+ptp 49369 1.883799 gp_context_status           (2): Pentax preview stage get-frame returned 0x2001 (74916 bytes, 3 attempts, 101 ms).
+ptp 54033 1.982785 gp_context_status           (2): Pentax preview stage get-frame returned 0x2001 (73859 bytes, 3 attempts, 99 ms).
+ptp 58458 2.081723 gp_context_status           (2): Pentax preview stage get-frame returned 0x2001 (70026 bytes, 3 attempts, 98 ms).
+ptp 63193 2.182159 gp_context_status           (2): Pentax preview stage get-frame returned 0x2001 (74984 bytes, 3 attempts, 100 ms).
+ptp 67778 2.282084 gp_context_status           (2): Pentax preview stage get-frame returned 0x2001 (72594 bytes, 3 attempts, 99 ms).
+ptp 72262 2.381647 gp_context_status           (2): Pentax preview stage get-frame returned 0x2001 (70980 bytes, 3 attempts, 99 ms).
+ptp 76736 2.481395 gp_context_status           (2): Pentax preview stage get-frame returned 0x2001 (70810 bytes, 3 attempts, 99 ms).
+ptp 81183 2.583649 gp_context_status           (2): Pentax preview stage get-frame returned 0x2001 (70373 bytes, 3 attempts, 102 ms).
+ptp 85808 2.683573 gp_context_status           (2): Pentax preview stage get-frame returned 0x2001 (73234 bytes, 3 attempts, 99 ms).
+ptp 90316 2.782367 gp_context_status           (2): Pentax preview stage get-frame returned 0x2001 (71353 bytes, 3 attempts, 98 ms).
+ptp 94824 2.882556 gp_context_status           (2): Pentax preview stage get-frame returned 0x2001 (71352 bytes, 3 attempts, 100 ms).
+ptp 99325 2.982563 gp_context_status           (2): Pentax preview stage get-frame returned 0x2001 (71241 bytes, 3 attempts, 100 ms).
+ptp 103813 3.085530 gp_context_status           (2): Pentax preview stage get-frame returned 0x2001 (71031 bytes, 3 attempts, 102 ms).
+ptp 108328 3.183357 gp_context_status           (2): Pentax preview stage get-frame returned 0x2001 (71466 bytes, 3 attempts, 97 ms).
+ptp 112870 3.282683 gp_context_status           (2): Pentax preview stage get-frame returned 0x2001 (71908 bytes, 3 attempts, 99 ms).
+ptp 117387 3.381760 gp_context_status           (2): Pentax preview stage get-frame returned 0x2001 (71502 bytes, 3 attempts, 98 ms).
+ptp 121943 3.479501 gp_context_status           (2): Pentax preview stage get-frame returned 0x2001 (72127 bytes, 3 attempts, 97 ms).
+ptp 126539 3.575841 gp_context_status           (2): Pentax preview stage get-frame returned 0x2001 (72771 bytes, 3 attempts, 96 ms).
+ptp 131174 3.671318 gp_context_status           (2): Pentax preview stage get-frame returned 0x2001 (73381 bytes, 3 attempts, 95 ms).
+ptp 135829 3.766786 gp_context_status           (2): Pentax preview stage get-frame returned 0x2001 (73708 bytes, 3 attempts, 95 ms).
+ptp 140450 3.862216 gp_context_status           (2): Pentax preview stage get-frame returned 0x2001 (73171 bytes, 3 attempts, 95 ms).
+ptp 144984 3.956867 gp_context_status           (2): Pentax preview stage get-frame returned 0x2001 (71767 bytes, 3 attempts, 95 ms).
+ptp 144987 3.957277 ptp_usb_sendreq             (2): Sending PTP_OC 0x1016 (Set device property value) (0xd035) request...
+ptp 145002 4.071645 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 29 2026-12-16T21:23:10.553Z after-retained30
+ledger 30 2026-12-16T21:23:11.220Z after-retained30 rc=0 ms=669
+6 Current: state=0; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+11 Current: 0
+16 Current: off
+ptp 241 0.030824 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 407 0.639946 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 31 2026-12-16T21:24:07.858Z iso-before
+ledger 32 2026-12-16T21:24:08.407Z iso-before rc=0 ms=551
+6 Current: state=0; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+11 Current: 100
+31 Current: code=0xd01e; datatype=0x0006; getset=1; form=2; enum-count=15; value-bytes=4; value-hex=64000000
+36 Current: off
+ptp 243 0.032286 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 447 0.524392 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 33 2026-12-16T21:24:08.513Z iso-set
+ledger 34 2026-12-16T21:24:09.626Z iso-set rc=0 ms=1114
+6 Current: state=0; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=200; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+11 Current: 200
+31 Current: code=0xd01e; datatype=0x0006; getset=1; form=2; enum-count=15; value-bytes=4; value-hex=c8000000
+36 Current: off
+ptp 245 0.031680 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 463 0.612727 ptp_usb_sendreq             (2): Sending PTP_OC 0x1016 (Set device property value) (0xd01e) request...
+ptp 766 1.030194 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 35 2026-12-16T21:24:09.730Z iso-check
+ledger 36 2026-12-16T21:24:10.404Z iso-check rc=0 ms=677
+6 Current: state=0; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=200; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+11 Current: 200
+31 Current: code=0xd01e; datatype=0x0006; getset=1; form=2; enum-count=15; value-bytes=4; value-hex=c8000000
+36 Current: off
+ptp 243 0.033996 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 447 0.642313 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 37 2026-12-16T21:24:10.500Z iso-restore
+ledger 38 2026-12-16T21:24:11.873Z iso-restore rc=0 ms=1375
+6 Current: state=0; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+11 Current: 100
+31 Current: code=0xd01e; datatype=0x0006; getset=1; form=2; enum-count=15; value-bytes=4; value-hex=64000000
+36 Current: off
+ptp 245 0.031001 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 463 0.715816 ptp_usb_sendreq             (2): Sending PTP_OC 0x1016 (Set device property value) (0xd01e) request...
+ptp 714 1.041259 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 39 2026-12-16T21:24:11.975Z iso-post
+ledger 40 2026-12-16T21:24:12.630Z iso-post rc=0 ms=657
+6 Current: state=0; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+11 Current: 100
+31 Current: code=0xd01e; datatype=0x0006; getset=1; form=2; enum-count=15; value-bytes=4; value-hex=64000000
+36 Current: off
+ptp 243 0.039106 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 447 0.626389 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 41 2026-12-16T21:24:12.736Z aperture-before
+ledger 42 2026-12-16T21:24:13.382Z aperture-before rc=0 ms=647
+6 Current: state=0; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+11 Current: f/5
+35 Current: code=0x5007; datatype=0x0004; getset=1; form=2; enum-count=19; value-bytes=2; value-hex=f401
+40 Current: off
+ptp 243 0.034267 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 447 0.617674 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 43 2026-12-16T21:24:13.489Z aperture-set
+ledger 44 2026-12-16T21:24:14.863Z aperture-set rc=0 ms=1376
+6 Current: state=0; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=56/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+11 Current: f/5.6
+35 Current: code=0x5007; datatype=0x0004; getset=1; form=2; enum-count=19; value-bytes=2; value-hex=3002
+40 Current: off
+ptp 245 0.035168 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 463 0.709592 ptp_usb_sendreq             (2): Sending PTP_OC 0x1016 (Set device property value) (0x5007) request...
+ptp 712 1.045633 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 45 2026-12-16T21:24:14.972Z aperture-check
+ledger 46 2026-12-16T21:24:15.610Z aperture-check rc=0 ms=640
+6 Current: state=0; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=56/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+11 Current: f/5.6
+35 Current: code=0x5007; datatype=0x0004; getset=1; form=2; enum-count=19; value-bytes=2; value-hex=3002
+40 Current: off
+ptp 243 0.041435 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 447 0.613471 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 47 2026-12-16T21:24:15.719Z aperture-restore
+ledger 48 2026-12-16T21:24:17.074Z aperture-restore rc=0 ms=1357
+6 Current: state=0; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+11 Current: f/5
+35 Current: code=0x5007; datatype=0x0004; getset=1; form=2; enum-count=19; value-bytes=2; value-hex=f401
+40 Current: off
+ptp 245 0.034981 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 463 0.705521 ptp_usb_sendreq             (2): Sending PTP_OC 0x1016 (Set device property value) (0x5007) request...
+ptp 712 1.022906 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 49 2026-12-16T21:24:17.189Z aperture-post
+ledger 50 2026-12-16T21:24:17.824Z aperture-post rc=0 ms=636
+6 Current: state=0; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+11 Current: f/5
+35 Current: code=0x5007; datatype=0x0004; getset=1; form=2; enum-count=19; value-bytes=2; value-hex=f401
+40 Current: off
+ptp 243 0.035504 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 447 0.610669 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 51 2026-12-16T21:24:17.936Z exposurecompensation-before
+ledger 52 2026-12-16T21:24:18.604Z exposurecompensation-before rc=0 ms=670
+6 Current: state=0; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+11 Current: 0
+47 Current: code=0x5010; datatype=0x0003; getset=1; form=2; enum-count=31; value-bytes=2; value-hex=0000
+52 Current: off
+ptp 243 0.036087 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 447 0.636578 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 53 2026-12-16T21:24:18.704Z exposurecompensation-set
+ledger 54 2026-12-16T21:24:20.070Z exposurecompensation-set rc=0 ms=1368
+6 Current: state=0; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=3/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+11 Current: 0.3
+47 Current: code=0x5010; datatype=0x0003; getset=1; form=2; enum-count=31; value-bytes=2; value-hex=2c01
+52 Current: off
+ptp 245 0.032205 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 463 0.717007 ptp_usb_sendreq             (2): Sending PTP_OC 0x1016 (Set device property value) (0x5010) request...
+ptp 714 1.034814 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 55 2026-12-16T21:24:20.172Z exposurecompensation-check
+ledger 56 2026-12-16T21:24:20.810Z exposurecompensation-check rc=0 ms=640
+6 Current: state=0; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=3/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+11 Current: 0.3
+47 Current: code=0x5010; datatype=0x0003; getset=1; form=2; enum-count=31; value-bytes=2; value-hex=2c01
+52 Current: off
+ptp 243 0.032431 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 447 0.613952 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 57 2026-12-16T21:24:20.900Z exposurecompensation-restore
+ledger 58 2026-12-16T21:24:22.378Z exposurecompensation-restore rc=0 ms=1480
+6 Current: state=0; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+11 Current: 0
+47 Current: code=0x5010; datatype=0x0003; getset=1; form=2; enum-count=31; value-bytes=2; value-hex=0000
+52 Current: off
+ptp 245 0.034669 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 463 0.717175 ptp_usb_sendreq             (2): Sending PTP_OC 0x1016 (Set device property value) (0x5010) request...
+ptp 766 1.152310 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 59 2026-12-16T21:24:22.480Z exposurecompensation-post
+ledger 60 2026-12-16T21:24:23.115Z exposurecompensation-post rc=0 ms=636
+6 Current: state=0; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+11 Current: 0
+47 Current: code=0x5010; datatype=0x0003; getset=1; form=2; enum-count=31; value-bytes=2; value-hex=0000
+52 Current: off
+ptp 243 0.042614 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 447 0.610530 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 61 2026-12-16T21:24:32.165Z whitebalance-before
+ledger 62 2026-12-16T21:24:32.719Z whitebalance-before rc=0 ms=555
+6 Current: state=0; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+11 Current: multi-auto
+34 Current: code=0x5005; datatype=0x0004; getset=1; form=2; enum-count=17; value-bytes=2; value-hex=0f80
+39 Current: off
+ptp 243 0.032664 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 445 0.528510 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 63 2026-12-16T21:24:32.828Z whitebalance-set
+ledger 64 2026-12-16T21:24:34.022Z whitebalance-set rc=0 ms=1196
+6 Current: state=0; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+11 Current: daylight
+34 Current: code=0x5005; datatype=0x0004; getset=1; form=2; enum-count=17; value-bytes=2; value-hex=0400
+39 Current: off
+ptp 245 0.030520 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 461 0.621122 ptp_usb_sendreq             (2): Sending PTP_OC 0x1016 (Set device property value) (0x5005) request...
+ptp 671 0.869743 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 65 2026-12-16T21:24:34.129Z whitebalance-check
+ledger 66 2026-12-16T21:24:34.679Z whitebalance-check rc=0 ms=551
+6 Current: state=0; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+11 Current: daylight
+34 Current: code=0x5005; datatype=0x0004; getset=1; form=2; enum-count=17; value-bytes=2; value-hex=0400
+39 Current: off
+ptp 243 0.032149 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 445 0.525485 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 67 2026-12-16T21:24:34.786Z whitebalance-restore
+ledger 68 2026-12-16T21:24:35.967Z whitebalance-restore rc=0 ms=1183
+6 Current: state=0; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+11 Current: multi-auto
+34 Current: code=0x5005; datatype=0x0004; getset=1; form=2; enum-count=17; value-bytes=2; value-hex=0f80
+39 Current: off
+ptp 245 0.031993 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 461 0.618035 ptp_usb_sendreq             (2): Sending PTP_OC 0x1016 (Set device property value) (0x5005) request...
+ptp 671 0.846135 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 69 2026-12-16T21:24:36.069Z whitebalance-post
+ledger 70 2026-12-16T21:24:36.622Z whitebalance-post rc=0 ms=555
+6 Current: state=0; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+11 Current: multi-auto
+34 Current: code=0x5005; datatype=0x0004; getset=1; form=2; enum-count=17; value-bytes=2; value-hex=0f80
+39 Current: off
+ptp 243 0.034452 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 445 0.530081 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 71 2026-12-16T21:25:04.069Z still-1-before
+ledger 72 2026-12-16T21:25:04.630Z still-1-before rc=0 ms=563
+6 Current: state=0; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+11 Current: 00:25
+74 Current: off
+81 Current: 100%
+86 Current: RAW
+94 Current: Internal RAM
+101 Current: multi-auto
+ptp 249 0.032090 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 556 0.536650 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 73 2026-12-16T21:25:04.742Z still-1
+ledger 74 2026-12-16T21:25:37.233Z still-1 rc=0 ms=32493
+4 [pentax] capture=1 boundary=camlib-enter transfer=0 recovery=1 output_pending=0
+5 [pentax] capture=1 boundary=preconditions-enter
+6 [pentax] capture=1 boundary=preconditions-return ptp=0x2001 size=576
+7 [pentax] capture=1 boundary=initiate-enter focus=2 companions=0
+8 [pentax] capture=1 boundary=initiate-return ptp=0x2001
+9 New file is in location /IMGP4121.DNG on the camera
+11 Keeping file /IMGP4121.DNG on the camera
+ptp 239 0.030084 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 440 0.499615 ptp_usb_sendreq             (2): Sending PTP_OC 0x9011 (Unknown PTP_OC) request...
+ptp 7204 27.349777 ptp_usb_sendreq             (2): Sending PTP_OC 0x900b (Unknown PTP_OC) (0x0) request...
+ptp 7280 27.398454 ptp_usb_sendreq             (2): Sending PTP_OC 0x900d (Unknown PTP_OC) (0x3e800) request...
+ptp 23333 27.435373 ptp_usb_sendreq             (2): Sending PTP_OC 0x900d (Unknown PTP_OC) (0x800000) request...
+ptp 547687 27.796992 ptp_usb_sendreq             (2): Sending PTP_OC 0x900d (Unknown PTP_OC) (0x800000) request...
+ptp 1072041 28.162039 ptp_usb_sendreq             (2): Sending PTP_OC 0x900d (Unknown PTP_OC) (0x800000) request...
+ptp 1596395 28.518866 ptp_usb_sendreq             (2): Sending PTP_OC 0x900d (Unknown PTP_OC) (0x210600) request...
+ptp 1731724 28.641233 ptp_usb_sendreq             (2): Sending PTP_OC 0x900d (Unknown PTP_OC) (0x2fb9b7) request...
+ptp 1927261 28.791348 ptp_usb_sendreq             (2): Sending PTP_OC 0x900e (Unknown PTP_OC) request...
+ptp 1927540 31.341044 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 75 2026-12-16T21:25:37.350Z still-1-after
+ledger 76 2026-12-16T21:25:40.254Z still-1-after rc=0 ms=2905
+6 Current: state=48; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+11 Current: 00:25
+74 Current: off
+81 Current: 100%
+86 Current: RAW
+94 Current: Internal RAM
+101 Current: multi-auto
+ptp 249 0.030146 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 556 1.752388 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 77 2026-12-16T21:26:01.929Z still-2-before
+ledger 78 2026-12-16T21:26:04.734Z still-2-before rc=0 ms=2807
+6 Current: state=48; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+11 Current: 00:25
+74 Current: off
+81 Current: 100%
+86 Current: RAW
+94 Current: Internal RAM
+101 Current: multi-auto
+ptp 249 0.030207 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 556 1.647894 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 79 2026-12-16T21:26:43.846Z second-before
+ledger 80 2026-12-16T21:26:46.655Z second-before rc=0 ms=2811
+6 Current: state=48; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+11 Current: 00:25
+74 Current: off
+81 Current: 100%
+86 Current: RAW
+94 Current: Internal RAM
+101 Current: multi-auto
+ptp 249 0.032631 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 556 1.649029 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 81 2026-12-16T21:26:46.767Z second
+ledger 82 2026-12-16T21:27:20.850Z second rc=0 ms=34084
+4 [pentax] capture=1 boundary=camlib-enter transfer=0 recovery=1 output_pending=0
+5 [pentax] capture=1 boundary=preconditions-enter
+6 [pentax] capture=1 boundary=preconditions-return ptp=0x2001 size=576
+7 [pentax] capture=1 boundary=initiate-enter focus=2 companions=0
+8 [pentax] capture=1 boundary=initiate-return ptp=0x2001
+9 New file is in location /IMGP4122.DNG on the camera
+11 Keeping file /IMGP4122.DNG on the camera
+ptp 239 0.032416 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 440 1.715670 ptp_usb_sendreq             (2): Sending PTP_OC 0x9011 (Unknown PTP_OC) request...
+ptp 7145 28.360003 ptp_usb_sendreq             (2): Sending PTP_OC 0x900b (Unknown PTP_OC) (0x0) request...
+ptp 7221 28.393710 ptp_usb_sendreq             (2): Sending PTP_OC 0x900d (Unknown PTP_OC) (0x3e800) request...
+ptp 23274 28.429118 ptp_usb_sendreq             (2): Sending PTP_OC 0x900d (Unknown PTP_OC) (0x800000) request...
+ptp 547628 28.791372 ptp_usb_sendreq             (2): Sending PTP_OC 0x900d (Unknown PTP_OC) (0x800000) request...
+ptp 1071982 29.161117 ptp_usb_sendreq             (2): Sending PTP_OC 0x900d (Unknown PTP_OC) (0x800000) request...
+ptp 1596336 29.521123 ptp_usb_sendreq             (2): Sending PTP_OC 0x900d (Unknown PTP_OC) (0x20f600) request...
+ptp 1731409 29.647642 ptp_usb_sendreq             (2): Sending PTP_OC 0x900d (Unknown PTP_OC) (0x305e13) request...
+ptp 1929578 29.799531 ptp_usb_sendreq             (2): Sending PTP_OC 0x900e (Unknown PTP_OC) request...
+ptp 1929841 32.930330 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 83 2026-12-16T21:27:20.951Z second-after
+ledger 84 2026-12-16T21:27:23.836Z second-after rc=0 ms=2886
+6 Current: state=48; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+11 Current: 00:25
+74 Current: off
+81 Current: 100%
+86 Current: RAW
+94 Current: Internal RAM
+101 Current: multi-auto
+ptp 249 0.030991 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 556 1.743785 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 85 2026-12-16T21:30:50.074Z tv-bounded
+ledger 86 2026-12-16T21:30:53.665Z tv-bounded rc=0 ms=3592
+4 stage=initial widget=00:25 conditions_shutter=25/1
+5 stage=target widget=1/16000 set_result=0 conditions_shutter=1/16000 check_result=0 reads=1
+6 stage=restore widget=00:25 set_result=0 conditions_shutter=25/1 check_result=0 reads=3
+7 shutter_roundtrip=pass cleanup=ok
+
+ledger 87 2026-12-16T21:30:53.761Z tv-post
+ledger 88 2026-12-16T21:30:56.640Z tv-post rc=0 ms=2881
+6 Current: state=48; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+11 Current: 00:25
+74 Current: code=0xd00f; datatype=0x0008; getset=1; form=2; enum-count=58; value-bytes=8; value-hex=1900000001000000
+79 Current: off
+86 Current: 100%
+ptp 245 0.032804 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 494 1.735902 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+
+ledger 89 2026-12-16T21:41:51.597Z final-k3
+ledger 90 2026-12-16T21:41:54.444Z final-k3 rc=0 ms=2849
+6 Current: state=48; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+11 Current: 00:25
+74 Current: 100
+94 Current: f/5
+118 Current: 0
+154 Current: multi-auto
+177 Current: 0
+182 Current: off
+189 Current: 100%
+194 Current: RAW
+202 Current: Internal RAM
+214 freeimages=74
+ptp 258 0.032558 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+ptp 665 1.688211 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+retained JPEGs 31 distinct 31 bytes 2290315 gap ms min/median/max 57.22499999999997 98.9620000000001 137.51099999999994 fps 10.142166123271943
+on-1/frame-001.jpg (1080, 720) 77032 1fe6b92a972d
+on-5/frame-001.jpg (1080, 720) 78093 1b4ef28ea141
+on-5/frame-002.jpg (1080, 720) 81494 65035656bca6
+on-5/frame-003.jpg (1080, 720) 83075 69a1a5ca4563
+on-5/frame-004.jpg (1080, 720) 77993 93aa82c85b66
+on-5/frame-005.jpg (1080, 720) 79155 8860123e6646

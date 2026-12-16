@@ -2,6 +2,14 @@ gp_test_env = gp_port_test_env + [
   'CAMLIBS=@0@'.format(':'.join(camlib_paths)),
 ]
 
+test('test-pentax-shutter-readback', executable(
+  'test-pentax-shutter-readback',
+  'test-pentax-shutter-readback.c',
+  '../examples/autodetect.c',
+  '../examples/context.c',
+  dependencies: libgphoto2_dep,
+))
+
 # pentax_report_storage_info() (#405) calls ptp_getstorageids/ptp_getstorageinfo,
 # which live in camlibs/ptp2/ptp.c. Every target below compiles pentax-utils.c
 # without ptp.c, so they need the inert link stubs or the whole host build fails

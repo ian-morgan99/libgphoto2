@@ -4,6 +4,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
+#include <stdint.h>
 #include <gphoto2/gphoto2-camera.h>
 #include <gphoto2/gphoto2-widget.h>
 #include "samples.h"
@@ -42,7 +44,10 @@ read_conditions (Camera *camera, GPContext *context, unsigned int *num,
 		result = gp_widget_get_value (widget, &value);
 	if (result >= GP_OK) {
 		start = strstr (value, "bulb-seconds=");
-		if (!start || (sscanf (start, "bulb-seconds=%u/%u", num, den) != 2) ||
+		if (!strstr (value, "Tv-changeable=yes;") ||
+		    !strstr (value, "bulb-timer=no;"))
+			result = GP_ERROR_NOT_SUPPORTED;
+		else if (!start || (sscanf (start, "bulb-seconds=%u/%u", num, den) != 2) ||
 		    !*den)
 			result = GP_ERROR_CORRUPTED_DATA;
 	}
@@ -114,17 +119,41 @@ set_shutter (Camera *camera, GPContext *context, const char *value)
 
 static int
 matches (Camera *camera, GPContext *context, const char *expected,
-	unsigned int *actual_num, unsigned int *actual_den)
+	unsigned int *actual_num, unsigned int *actual_den, unsigned int *reads)
 {
 	unsigned int num, den;
 	int result = parse_shutter (expected, &num, &den);
 
-	if (result >= GP_OK)
-		result = read_conditions (camera, context, actual_num, actual_den);
+	*reads = *actual_num = *actual_den = 0;
 	if (result < GP_OK)
 		return result;
-	return ((unsigned long)num * *actual_den ==
-		(unsigned long)*actual_num * den) ? GP_OK : GP_ERROR;
+	/* On K-3 III 2.20 the descriptor can update before GetAllConditions.
+	 * Sample at the ISO probe's cadence. Never repeat SET or mask an I/O error. */
+	while (*reads < 5) {
+		if (*reads)
+			usleep (100000);
+		++*reads;
+		result = read_conditions (camera, context, actual_num, actual_den);
+		if (result < GP_OK)
+			return result;
+		if ((uint64_t)num * *actual_den == (uint64_t)*actual_num * den)
+			return GP_OK;
+	}
+	return GP_ERROR_TIMEOUT;
+}
+
+static int
+set_and_check (Camera *camera, GPContext *context, const char *stage,
+	const char *expected)
+{
+	unsigned int num, den, reads;
+	int written = set_shutter (camera, context, expected);
+	int checked = matches (camera, context, expected, &num, &den, &reads);
+
+	printf ("stage=%s widget=%s set_result=%d conditions_shutter=%u/%u "
+		"check_result=%d reads=%u\n", stage, expected, written, num, den,
+		checked, reads);
+	return written < GP_OK ? written : checked;
 }
 
 int
@@ -134,7 +163,7 @@ main (int argc, char **argv)
 	GPContext *context = NULL;
 	CameraAbilities abilities;
 	char *baseline = NULL, *target = NULL;
-	unsigned int num = 0, den = 0;
+	unsigned int num, den, reads;
 	int initialized = 0, restore_required = 0;
 	int result = GP_OK, restore_result = GP_OK, exit_result;
 
@@ -162,26 +191,16 @@ main (int argc, char **argv)
 	result = read_values (camera, context, &baseline, &target);
 	if (result < GP_OK)
 		goto out;
-	result = matches (camera, context, baseline, &num, &den);
+	result = matches (camera, context, baseline, &num, &den, &reads);
 	printf ("stage=initial widget=%s conditions_shutter=%u/%u\n", baseline,
 		num, den);
 	if (result < GP_OK)
 		goto out;
 	restore_required = 1; /* SET may take effect even if its response is lost. */
-	result = set_shutter (camera, context, target);
-	if ((matches (camera, context, target, &num, &den) < GP_OK) &&
-	    (result >= GP_OK))
-		result = GP_ERROR;
-	printf ("stage=target widget=%s set_result=%d conditions_shutter=%u/%u\n",
-		target, result, num, den);
+	result = set_and_check (camera, context, "target", target);
 out:
 	if (restore_required && camera && baseline) {
-		restore_result = set_shutter (camera, context, baseline);
-		if ((restore_result >= GP_OK) &&
-		    (matches (camera, context, baseline, &num, &den) < GP_OK))
-			restore_result = GP_ERROR;
-		printf ("stage=restore widget=%s set_result=%d conditions_shutter=%u/%u\n",
-			baseline, restore_result, num, den);
+		restore_result = set_and_check (camera, context, "restore", baseline);
 		if (restore_result < GP_OK)
 			result = restore_result;
 	}

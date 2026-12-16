@@ -1282,3 +1282,13 @@ Second fresh direct PC session: patcher a49e252 supervisor started with empty sy
 ## 2026-11-25 K-1 II direct PC, Bulb baseline discrepancy
 
 Host v115 driver prefix, usb:001,011 (25fb:0183). Two fresh sessions reported raw mode 9 Bulb, idle, Tv-changeable=no, bulb-timer=yes, bulb-seconds=20/1, ISO 200 and aperture 40/10. shutterspeed reported 00:01 in both; pentaxdirectshutter also reported 00:01 on the second session. These are different exposed fields; do not assume either widget verifies the active Bulb timer. No writes or exposure. In-memory pentax-safe-preview requested five frames and stopped at frame one with -6, zero delivered. No cadence measured. Raw records: /tmp/k1ii-pc-preflight-ca9G3g/. No restoration due.
+
+## 16 December 2026 — K-3 III 2.20, PC USB 25fb:0189
+
+Direct main 825d999b67aeb27c33284421a630a9eaacfbf046, capture-enabled host build.
+Manual 25 s, ISO 100, f/5, EV 0 and multi-auto WB each changed and restored.
+The speed checker needed three reads on restore. Two DNGs unpacked with matching
+EXIF. The 30-frame request produced 31 complete frames and returned to LV off.
+No outstanding setting restoration. Focus observer unconfirmed. See the
+[session record](docs/pentax/evidence/2026-12-16/k3iii-usb/SUMMARY.md) for
+raw hashes, negative results and timing. No Polaris claim.
