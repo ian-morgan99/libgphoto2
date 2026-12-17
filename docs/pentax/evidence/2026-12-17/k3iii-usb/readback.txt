@@ -1,0 +1,34 @@
+2026-12-17T02:04:18.232Z first start gphoto2 --debug --debug-logfile=first.ptp --camera Pentax K-3 Mark III (MTP mode) --port usb:001,004 --get-config pentaxconditions --get-config shutterspeed --get-config iso --get-config aperture --get-config exposurecompensation --get-config whitebalance --get-config pentaxpclvkeep --get-config pentaxpclvmode --get-config batterylevel --get-config imageformat --get-config capturetarget --storage-info
+2026-12-17T02:04:21.101Z first rc=0 ms=2871
+0.023921 print_debug_deviceinfo      (2):   device version: 2.20
+   3355174:	calling init: _baselines/825d999b67aeb27c33284421a630a9eaacfbf046/build/libgphoto2/libgphoto2.so.6
+   3355174:	calling init: _baselines/825d999b67aeb27c33284421a630a9eaacfbf046/build/camlibs/ptp2/ptp2.so
+   3355174:	calling init: _baselines/825d999b67aeb27c33284421a630a9eaacfbf046/build/camlibs/ptp2/ptp2.so
+   3355174:	calling init: _baselines/825d999b67aeb27c33284421a630a9eaacfbf046/build/libgphoto2_port/libusb1/usb1.so
+   3355174:	calling init: _baselines/825d999b67aeb27c33284421a630a9eaacfbf046/build/libgphoto2_port/libusb1/usb1.so
+   3355174:	calling init: _baselines/825d999b67aeb27c33284421a630a9eaacfbf046/build/libgphoto2_port/libusb1/usb1.so
+   3355174:	calling init: _baselines/825d999b67aeb27c33284421a630a9eaacfbf046/build/camlibs/ptp2/ptp2.so
+Label: Pentax Conditions
+Current: state=48; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+Label: Shutter Speed
+Current: 00:25
+Label: ISO Speed
+Current: 100
+Label: Aperture
+Current: f/5
+Label: Exposure Compensation
+Current: 0
+Label: WhiteBalance
+Current: multi-auto
+Label: Pentax Keep Live View
+Current: 0
+Label: Pentax PC Live View Mode
+Current: off
+Label: Battery Level
+Current: 33%
+Label: Image Format
+Current: RAW
+Label: Capture Target
+Current: Internal RAM
+free=4169600 KB
+freeimages=74

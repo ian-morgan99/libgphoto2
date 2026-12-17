@@ -1292,3 +1292,10 @@ EXIF. The 30-frame request produced 31 complete frames and returned to LV off.
 No outstanding setting restoration. Focus observer unconfirmed. See the
 [session record](docs/pentax/evidence/2026-12-16/k3iii-usb/SUMMARY.md) for
 raw hashes, negative results and timing. No Polaris claim.
+
+## 17 December 2026 — K-3 III firmware 2.20, PC USB 25fb:0189
+
+Read-only recheck of main 825d999b67aeb27c33284421a630a9eaacfbf046.
+All five restored values persisted, body idle, live view off, battery 33%.
+No exposure, focus command or change to restore. See the
+[readback](docs/pentax/evidence/2026-12-17/k3iii-usb/SUMMARY.md).
