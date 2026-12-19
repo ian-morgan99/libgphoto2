@@ -1,5 +1,9 @@
 # Pentax support: executable development plan
 
+## K-3 III direct USB · 19 December 2026
+
+The v134 driver pin passed two five-frame preview runs on the PC. Next verify shutter list 268 and preview reconnect on Polaris. [Evidence](docs/pentax/evidence/2026-12-19/k3iii-usb/SUMMARY.md).
+
 ## K-1 II live preview and ISO follow-up, 2026-12-14
 
 The K-1 II PC bench reproduced a malformed successful preview response at the

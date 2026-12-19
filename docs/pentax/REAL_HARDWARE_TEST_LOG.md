@@ -1,5 +1,9 @@
 # Pentax real-hardware test log
 
+## K-3 III direct USB · 19 December 2026
+
+K-3 III 2.20, direct USB, 825d999b6. Ten JPEGs decoded over two runs, cleanup passed and both configurations matched. No shutter or lens drive. [Evidence](evidence/2026-12-19/k3iii-usb/SUMMARY.md).
+
 ## 2026-12-14 — K-1 Mark II direct PC, PTP device version 2.51
 
 USB `25fb:0183`, `usb:001,002`, Manual, ISO 100, 1/4 s, f/1.4. The exact

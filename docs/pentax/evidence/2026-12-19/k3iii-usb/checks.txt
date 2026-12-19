@@ -1,0 +1,37 @@
+2026-12-19T00:49:12.373Z
+Pentax preview stage get-frame returned 0x2001 (78813 bytes, 1 attempts, 14 ms).
+Pentax preview stage get-frame returned 0x2001 (80743 bytes, 1 attempts, 35 ms).
+Pentax preview stage get-frame returned 0x2001 (82868 bytes, 1 attempts, 47 ms).
+Pentax preview stage get-frame returned 0x2001 (83299 bytes, 1 attempts, 81 ms).
+Pentax preview stage get-frame returned 0x2001 (78514 bytes, 1 attempts, 175 ms).
+completed_frames=5 cleanup=ok
+2026-12-19T00:49:19.393Z
+LOADED 5969df2ba2e0d2924091b75fd1b70eed686e1bbbf31bede475b2014e22ab0134 libgphoto2.so.6
+LOADED 68bc9cbac2b23cddb5e45c32e9ab1b0f0aa074ac26abe561cc9083362f62a09a libgphoto2_port.so.12
+LOADED 808df95a40866a93135af7a8e1b9356fc9f5747f4f55d86306dae5e9085de0f1 ptp2.so
+LOADED eb853076f78881b91a9725f2b9c2c50440042515648ce2d4fe681f390abcf660 usb1.so
+e6e031a6b18af027eaf9bae895657f242000422be55d41c39d4ced54e3a32d06  frame-001.jpg 1080x720
+006669d2b820d4f9d3303990052d2761adb21aa636ec610fda16648b9dcd5dd6  frame-002.jpg 1080x720
+aed6a379fb278e115669993a88d79136f1a43594e7b34a57fbd2e7776c0ef045  frame-003.jpg 1080x720
+7c175792933fe51439c2c21f0c24323cc0e08b1527f436b1006e1ca8f0117a0b  frame-004.jpg 1080x720
+394b82baa95e718fe30efcbcec56d8b98e8ecf7cca06f66c2063d4e29b8500a4  frame-005.jpg 1080x720
+Matching before/after config SHA256 fa1d68a96a4ca43ebfa4997aedaede6d45cf9497fde8153ede45d24026050df9
+
+2026-12-19T09:23:32.343Z
+Pentax preview stage get-frame returned 0x2001 (43786 bytes, 1 attempts, 11 ms).
+Pentax preview stage get-frame returned 0x2001 (70160 bytes, 1 attempts, 24 ms).
+Pentax preview stage get-frame returned 0x2001 (66935 bytes, 1 attempts, 15 ms).
+Pentax preview stage get-frame returned 0x2001 (66766 bytes, 1 attempts, 16 ms).
+Pentax preview stage get-frame returned 0x2001 (69305 bytes, 1 attempts, 28 ms).
+completed_frames=5 cleanup=ok
+2026-12-19T09:23:36.840Z
+LOADED 5969df2ba2e0d2924091b75fd1b70eed686e1bbbf31bede475b2014e22ab0134 libgphoto2.so.6
+LOADED 68bc9cbac2b23cddb5e45c32e9ab1b0f0aa074ac26abe561cc9083362f62a09a libgphoto2_port.so.12
+LOADED 808df95a40866a93135af7a8e1b9356fc9f5747f4f55d86306dae5e9085de0f1 ptp2.so
+LOADED eb853076f78881b91a9725f2b9c2c50440042515648ce2d4fe681f390abcf660 usb1.so
+b5638be9b94cc34ea0854cb9265a71186610672f2ffd9eff7bc04cb8864d80d4  frame-001.jpg 1080x720
+23be1c966286f0beb34de4693992ffb5e3d06593cdcf9185b2c24912c46d563d  frame-002.jpg 1080x720
+db27dd3bc0aff45971b4b6f05c680cf671177356fe1afc0b1cc2837fe4dc7f25  frame-003.jpg 1080x720
+e2743ee91875cd9f9eb962339af2a158ca8cb6c329b38bb37bd62c5c9f4efdf7  frame-004.jpg 1080x720
+2f9f4e0b064462f712017efb592c11cf75ef17674b017af491b51efba03d4bbe  frame-005.jpg 1080x720
+Matching before/after config SHA256 04be1583fd1ac4f920a12a575da6bd11ee21c3678cbba06c210563765d0db9f4
