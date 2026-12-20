@@ -2,7 +2,7 @@
 
 ## K-3 III 2.20 direct USB · 20 December 2026
 
-Use the bounded checker from 2b8b001c9 for the next bench window. Direct USB reproduced a stale conditions sample after a verified 1/3200 setting. The first widget read already agreed. No second SET was needed. Still to test on Polaris and with mechanical shutter. [Evidence](docs/pentax/evidence/2026-12-20/k3iii-usb/SUMMARY.md).
+Use the bounded checker from 2b8b001c9 for the next bench window. Direct USB reproduced a stale conditions sample after a verified 1/3200 setting. The first widget read already agreed. No second SET was needed. Still to test on Polaris and with mechanical shutter. The later single RAW capture verified 1/3200 in EXIF and restored 25 s. [Evidence](docs/pentax/evidence/2026-12-20/k3iii-usb/SUMMARY.md).
 
 ## K-3 III direct USB · 19 December 2026
 
