@@ -1,5 +1,9 @@
 # Pentax support: executable development plan
 
+## K-3 III 2.20 direct USB · 20 December 2026
+
+Use the bounded checker from 2b8b001c9 for the next bench window. Direct USB reproduced a stale conditions sample after a verified 1/3200 setting. The first widget read already agreed. No second SET was needed. Still to test on Polaris and with mechanical shutter. [Evidence](docs/pentax/evidence/2026-12-20/k3iii-usb/SUMMARY.md).
+
 ## K-3 III direct USB · 19 December 2026
 
 The v134 driver pin passed two five-frame preview runs on the PC. Next verify shutter list 268 and preview reconnect on Polaris. [Evidence](docs/pentax/evidence/2026-12-19/k3iii-usb/SUMMARY.md).

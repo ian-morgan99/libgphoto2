@@ -1,5 +1,9 @@
 # Pentax real-hardware test log
 
+## K-3 III 2.20 direct USB · 20 December 2026
+
+Direct USB with 825d999b6. M, electronic shutter, 25 s → 1/3200 → 25 s. The legacy probe reported a mismatch. Two instrumented runs verified the change and restoration, one showing stale conditions on the first read. Six previews decoded. All final settings matched. No stills or focus drive. [Evidence](evidence/2026-12-20/k3iii-usb/SUMMARY.md).
+
 ## K-3 III direct USB · 19 December 2026
 
 K-3 III 2.20, direct USB, 825d999b6. Ten JPEGs decoded over two runs, cleanup passed and both configurations matched. No shutter or lens drive. [Evidence](evidence/2026-12-19/k3iii-usb/SUMMARY.md).
