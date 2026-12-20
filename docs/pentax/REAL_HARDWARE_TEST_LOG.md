@@ -2,7 +2,7 @@
 
 ## K-3 III 2.20 direct USB · 20 December 2026
 
-Direct USB with 825d999b6. M, electronic shutter, 25 s → 1/3200 → 25 s. The legacy probe reported a mismatch. Two instrumented runs verified the change and restoration, one showing stale conditions on the first read. Six previews decoded. All final settings matched. No stills or lens drive during the first run. An authorized follow-up produced one full DNG at 1/3200 without AF, with matching EXIF and 25 s restored. [Evidence](evidence/2026-12-20/k3iii-usb/SUMMARY.md).
+Direct USB with 825d999b6. M, electronic shutter, 25 s → 1/3200 → 25 s. The legacy probe reported a mismatch. Two instrumented runs verified the change and restoration, one showing stale conditions on the first read. Six previews decoded. All final settings matched. No stills or lens drive during the first run. Follow-up testing produced three distinct DNGs at 1/3200 without AF, with matching EXIF and 25 s restored after each. [Evidence](evidence/2026-12-20/k3iii-usb/SUMMARY.md).
 
 ## K-3 III direct USB · 19 December 2026
 
