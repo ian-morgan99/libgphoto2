@@ -353,6 +353,15 @@ pslr_gui_exposure_mode_t exposure_mode_conversion( pslr_exposure_mode_t exp ) {
     return 0;
 }
 
+/* K-01 reports PSLR_EXPOSURE_MODE_* already. Converting B (9) to GUI
+ * index 7 breaks the camlib's mode display and Bulb guard. The command
+ * encoding in pslr_set_exposure_mode is independent of the status. */
+uint32_t pslr_status_mode(const ipslr_model_info_t *model, uint32_t raw) {
+    if (!model->need_exposure_mode_conversion || model->id == 0x12ef8)
+        return raw;
+    return exposure_mode_conversion(raw);
+}
+
 pslr_handle_t pslr_init( char *model, char *device ) {
     FDTYPE fd;
     char vendorId[20];
@@ -1330,9 +1339,7 @@ static int ipslr_status_full(ipslr_handle_t *p, pslr_status *status) {
     } else {
         // everything OK
         (*p->model->status_parser_function)(p, status);
-        if ( p->model->need_exposure_mode_conversion ) {
-            status->exposure_mode = exposure_mode_conversion( status->exposure_mode );
-        }
+        status->exposure_mode = pslr_status_mode(p->model, status->exposure_mode);
         if ( p->model->bufmask_command ) {
             uint32_t x, y;
             int ret;

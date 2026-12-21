@@ -90,8 +90,30 @@ pslr_result_to_gp (int result)
 	return GP_ERROR;
 }
 
+static bool
+k01_full_stops (const ipslr_handle_t *p, const pslr_status *status)
+{
+	return p->model && p->model->id == 0x12ef8 &&
+		status->custom_sensitivity_steps == PSLR_CUSTOM_SENSITIVITY_STEPS_1EV;
+}
+
+static bool
+full_stop_iso (int iso)
+{
+	int stops = iso / 100;
+	return iso > 0 && iso % 100 == 0 && !(stops & (stops - 1));
+}
+
+static bool
+k01_bulb (const ipslr_handle_t *p, const pslr_status *status)
+{
+	return p->model && p->model->id == 0x12ef8 &&
+		(status->exposure_mode == PSLR_EXPOSURE_MODE_B ||
+		 status->exposure_mode == PSLR_EXPOSURE_MODE_B_OFFAUTO);
+}
+
 static void
-pslr_add_iso_choices (CameraWidget *widget, pslr_handle_t p, uint32_t current)
+pslr_add_iso_choices (CameraWidget *widget, pslr_handle_t p, uint32_t current, bool full_stops)
 {
 	static const int iso_values[] = {
 		80, 100, 125, 160, 200, 250, 320, 400, 500, 640,
@@ -106,6 +128,8 @@ pslr_add_iso_choices (CameraWidget *widget, pslr_handle_t p, uint32_t current)
 	bool current_is_listed = false;
 
 	for (i = 0; i < sizeof (iso_values) / sizeof (iso_values[0]); i++) {
+		if (full_stops && !full_stop_iso (iso_values[i]))
+			continue;
 		if (iso_values[i] < minimum || iso_values[i] > maximum)
 			continue;
 		snprintf (value, sizeof (value), "%d", iso_values[i]);
@@ -803,7 +827,8 @@ camera_get_config (Camera *camera, CameraWidget **window, GPContext *context)
 	int		i, ival;
 	float		fval;
 
-	pslr_get_status (&camera->pl->pslr, &status);
+	if (pslr_get_status (&camera->pl->pslr, &status) != PSLR_OK)
+		return GP_ERROR_IO;
 
 	model = pslr_get_camera_name (&camera->pl->pslr);
 
@@ -872,14 +897,20 @@ camera_get_config (Camera *camera, CameraWidget **window, GPContext *context)
 
 	gp_widget_new (GP_WIDGET_RADIO, _("ISO"), &t);
 	gp_widget_set_name (t, "iso");
-	pslr_add_iso_choices (t, &camera->pl->pslr, status.current_iso);
+	pslr_add_iso_choices (t, &camera->pl->pslr, status.current_iso,
+			      k01_full_stops (&camera->pl->pslr, &status));
 	sprintf(buf,"%d",status.current_iso);
 	gp_widget_set_value (t, buf);
 	gp_widget_append (section, t);
 
 	gp_widget_new (GP_WIDGET_TEXT, _("Shutter Speed"), &t);
 	gp_widget_set_name (t, "shutterspeed");
-	sprintf(buf,"%d/%d",status.current_shutter_speed.nom,status.current_shutter_speed.denom);
+	if (k01_bulb (&camera->pl->pslr, &status)) {
+		strcpy (buf, "B");
+		gp_widget_set_readonly (t, 1);
+	} else
+		snprintf (buf, sizeof (buf), "%d/%d", status.current_shutter_speed.nom,
+			  status.current_shutter_speed.denom);
 	gp_widget_set_value (t, buf);
 	gp_widget_append (section, t);
 
@@ -989,7 +1020,8 @@ camera_set_config (Camera *camera, CameraWidget *window, GPContext *context)
 	pslr_status	status;
 	int		ret;
 
-	pslr_get_status(&camera->pl->pslr, &status);
+	if (pslr_get_status (&camera->pl->pslr, &status) != PSLR_OK)
+		return GP_ERROR_IO;
 
 	gp_log (GP_LOG_DEBUG, "pentax", "*** camera_set_config");
 	ret = gp_widget_get_child_by_label (window, _("Image Format"), &w);
@@ -1107,6 +1139,8 @@ camera_set_config (Camera *camera, CameraWidget *window, GPContext *context)
 			gp_log (GP_LOG_ERROR, "pentax", "Could not decode iso %s", sval);
 			return GP_ERROR_BAD_PARAMETERS;
 		}
+		if (k01_full_stops (&camera->pl->pslr, &status) && !full_stop_iso (iso))
+			return GP_ERROR_BAD_PARAMETERS;
 		result = pslr_set_iso (&camera->pl->pslr, iso, 0, 0);
 		if (result != PSLR_OK)
 			return pslr_result_to_gp (result);
@@ -1184,6 +1218,10 @@ camera_set_config (Camera *camera, CameraWidget *window, GPContext *context)
 		int result;
 
 		gp_widget_get_value (w, &sval);
+		if (k01_bulb (&camera->pl->pslr, &status)) {
+			gp_context_error (context, _("Timed shutter speeds are unavailable in Bulb mode."));
+			return GP_ERROR_NOT_SUPPORTED;
+		}
 		speed = parse_shutter_speed (sval);
 		if (speed.nom <= 0 || speed.denom <= 0) {
 			gp_log (GP_LOG_ERROR, "pentax", "Could not decode shutterspeed %s", sval);

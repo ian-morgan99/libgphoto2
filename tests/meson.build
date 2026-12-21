@@ -509,3 +509,21 @@ test(
     files('test-camera-used-contract.py'),
   ],
 )
+
+test('test-k01-config', executable(
+  'test-k01-config', 'test-k01-config.c',
+  '../camlibs/pentax/pslr.c', '../camlibs/pentax/pslr_model.c',
+  '../camlibs/pentax/pslr_enum.c', '../camlibs/pentax/pslr_log.c',
+  '../camlibs/pentax/pslr_lens.c', '../camlibs/pentax/pslr_utils.c',
+  '../camlibs/pentax/js0n.c',
+  c_args: ['-DLIBGPHOTO2', '-DPKTDATADIR="/"', '-UNDEBUG'],
+  dependencies: [libgphoto2_dep, m_dep],
+))
+
+if host_machine.system() == 'linux' and 'usbscsi' in get_option('iolibs')
+  test('test-k01-usbscsi', executable(
+    'test-k01-usbscsi', 'test-k01-usbscsi.c',
+    c_args: ['-UNDEBUG'],
+    dependencies: libgphoto2_port_dep,
+  ))
+endif

@@ -1,5 +1,15 @@
 # Pentax real-hardware test log
 
+## K-01 MSC · 21 December 2026
+
+K-01 MSC 25fb:0130, SCSI INQUIRY revision 1.05, PC /dev/sg4. At 825d999b6, raw mode 9 reported as Unknown mode 7. ISO 800 → 400 failed and remained 800. Shutter 1/200 → 1/125 returned 0/0. Restore to 1/200 also returned 0/0. Verify in M before further writes. No aperture write, AF, capture or deletion.
+
+Two read-only runs of the local changes based on 09b3f0202 showed B and read-only shutter B, ISO 800 with nine 1 EV choices and f/5.6. Final five status packets still showed 9 at 0xb4. The raw shutter remains 0/0. No restoration claim. PC sg route only. Local evidence in BenroPolarisPatcher/out/v137-work/k01 (verified.txt, verified.debug, verified-modules.sha256, candidate.last.log).
+
+IT2 2.6.2.5 has no K-01 control branch per IMAGE_TRANSMITTER_CAPABILITY_MATRIX.md lines 283–292. Legacy SCSI status comes from ipslr_status_parse_k01 and ipslr_status_full. The old iso-set.debug lines 831–846 show 400,0,0 then f0 24 18 15 0c and zero status. The private #378 table assigns ISO to 0x12, which the executable X18 enum instead assigns to image format. No speculative opcode changes. ISO application remains unresolved.
+
+Impact is confined to the legacy Pentax camlib and Linux USB-SCSI discovery. Failed initial config reads now return an error in the legacy camlib. No PTP2 changes. The block fallback requires absent sg class, matching interface, SCSI vendor/model and zero size. Normal sg discovery is unchanged. 37 offline Meson tests passed, including K-01 B/M and simulated device discovery. No physical cross-vendor or Polaris qualification.
+
 ## K-3 III 2.20 direct USB · 20 December 2026
 
 Direct USB with 825d999b6. M, electronic shutter, 25 s → 1/3200 → 25 s. The legacy probe reported a mismatch. Two instrumented runs verified the change and restoration, one showing stale conditions on the first read. Six previews decoded. All final settings matched. No stills or lens drive during the first run. Follow-up testing produced three distinct DNGs at 1/3200 without AF, with matching EXIF and 25 s restored after each. [Evidence](evidence/2026-12-20/k3iii-usb/SUMMARY.md).

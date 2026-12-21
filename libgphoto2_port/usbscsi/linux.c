@@ -49,6 +49,7 @@
 # endif
 #endif
 #include <sys/stat.h>
+#include <sys/sysmacros.h>
 #include <sys/types.h>
 #ifdef HAVE_SYS_PARAM_H
 # include <sys/param.h>
@@ -152,6 +153,54 @@ gp_port_usbscsi_resolve_symlink (const char *link)
 	return path;
 }
 
+/* A K-01 in MSC remote mode can report no medium. Some appliances
+ * expose the SCSI disk but have no sg driver. Match the USB interface
+ * and the kernel's cached INQUIRY before touching any device node. */
+static int
+k01_attr (const char *disk, const char *attr, char *value, size_t size)
+{
+	char path[PATH_MAX];
+	FILE *f;
+	int ok;
+
+	if (snprintf (path, sizeof (path), "/sys/block/%s/%s", disk, attr) >= (int)sizeof (path))
+		return 0;
+	f = fopen (path, "r");
+	if (!f)
+		return 0;
+	ok = fgets (value, size, f) != NULL;
+	fclose (f);
+	if (ok)
+		value[strcspn (value, " \r\n")] = 0;
+	return ok;
+}
+
+static int
+k01_disk (const char *disk, dev_t *device)
+{
+	char buf[128], tail;
+	unsigned int maj, min;
+	struct stat st;
+
+	if (strncmp (disk, "sd", 2) || !disk[2] ||
+	    disk[2 + strspn (disk + 2, "abcdefghijklmnopqrstuvwxyz")])
+		return 0;
+	/* Use the ordinary sg path whenever available. */
+	if (!stat ("/sys/class/scsi_generic", &st) || errno != ENOENT)
+		return 0;
+	if (!k01_attr (disk, "device/../../../modalias", buf, sizeof (buf)) ||
+	    strncasecmp (buf, "usb:v25FBp0130d", strlen ("usb:v25FBp0130d")) ||
+	    !strstr (buf, "ic08isc06ip50") ||
+	    !k01_attr (disk, "device/vendor", buf, sizeof (buf)) || strcmp (buf, "PENTAX") ||
+	    !k01_attr (disk, "device/model", buf, sizeof (buf)) || strcmp (buf, "DSC_K-01") ||
+	    !k01_attr (disk, "size", buf, sizeof (buf)) || strcmp (buf, "0") ||
+	    !k01_attr (disk, "dev", buf, sizeof (buf)) ||
+	    sscanf (buf, "%u:%u%c", &maj, &min, &tail) != 2)
+		return 0;
+	*device = makedev (maj, min);
+	return 1;
+}
+
 static int
 gp_port_usbscsi_get_usb_id (const char *sg,
 	unsigned short *vendor_id, unsigned short *product_id)
@@ -159,6 +208,15 @@ gp_port_usbscsi_get_usb_id (const char *sg,
 	FILE *f;
 	char c, *s, buf[32], path[PATH_MAX + 1];
 	const char *xpath;
+	dev_t device;
+
+	if (!strncmp (sg, "sd", 2)) {
+		if (!k01_disk (sg, &device))
+			return GP_ERROR_IO_SUPPORTED_USB;
+		*vendor_id = 0x25fb;
+		*product_id = 0x0130;
+		return GP_OK;
+	}
 
 	snprintf (path, sizeof (path), "/sys/class/scsi_generic/%s", sg);
 	xpath = gp_port_usbscsi_resolve_symlink(path);
@@ -196,12 +254,20 @@ gp_port_library_list (GPPortInfoList *list)
 	GPPortInfo		info;
 	unsigned short		vendor_id, product_id;
 
+	int disks = 0;
+
 	dir = gp_system_opendir ("/sys/class/scsi_generic");
+	if (!dir && errno == ENOENT) {
+		disks = 1;
+		dir = gp_system_opendir ("/sys/block");
+	}
 	if (dir == NULL)
 		return GP_OK;
 
 	while ((dirent = gp_system_readdir (dir))) {
 		char path[4096];
+		if (disks && strncmp (dirent->d_name, "sd", 2))
+			continue;
 		if (gp_port_usbscsi_get_usb_id (dirent->d_name,
 				&vendor_id, &product_id) != GP_OK)
 			continue; /* Not a usb device */
@@ -249,10 +315,30 @@ gp_port_usbscsi_open (GPPort *port)
 	const int max_tries = 5;
 	const char *path = port->settings.usbscsi.path;
 
-	port->pl->fd = open (path, O_RDWR);
+	int flags = O_RDWR;
+	dev_t expected, actual;
+	struct stat st;
+	int block = !strncmp (path, "/dev/sd", 7);
+
+	if (block) {
+		if (!k01_disk (path + 5, &expected))
+			return GP_ERROR_IO_USB_FIND;
+		/* O_EXCL rejects mounted/in-use media. O_NONBLOCK allows
+		 * SG_IO on a disk reporting ENOMEDIUM. */
+		flags |= O_EXCL | O_NONBLOCK | O_NOFOLLOW;
+	}
+	port->pl->fd = open (path, flags);
 	if (port->pl->fd == -1) {
 		gp_port_set_error (port, _("Failed to open '%s' (%m)."), path);
 		return GP_ERROR_IO;
+	}
+
+	if (block && (fstat (port->pl->fd, &st) || !S_ISBLK (st.st_mode) ||
+		      st.st_rdev != expected || !k01_disk (path + 5, &actual) ||
+		      actual != expected)) {
+		close (port->pl->fd);
+		port->pl->fd = -1;
+		return GP_ERROR_IO_USB_FIND;
 	}
 
 	result = gp_port_usbscsi_lock (port);

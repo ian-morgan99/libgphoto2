@@ -1,5 +1,9 @@
 # Pentax support: executable development plan
 
+## K-01 MSC · 21 December 2026
+
+Keep the K-01 on PC in MSC for the next manual-mode check. Confirm dial M, timed shutter and actual ISO before any writes. Verify one advertised full-stop ISO change and exact restoration, stopping on mismatch. Then test shutter and aperture independently. Use a registered matched-stack candidate on Polaris for #379 only after the PC checks. Verify USB, SCSI discovery, Clog and Mlog 286 before attempting a capture. Native live view remains unavailable through this camlib.
+
 ## K-3 III 2.20 direct USB · 20 December 2026
 
 Use the bounded checker from 2b8b001c9 for the next bench window. Direct USB reproduced a stale conditions sample after a verified 1/3200 setting. The first widget read already agreed. No second SET was needed. Still to test on Polaris and with mechanical shutter. Three direct RAW captures verified 1/3200 in EXIF and restored 25 s after each. [Evidence](docs/pentax/evidence/2026-12-20/k3iii-usb/SUMMARY.md).

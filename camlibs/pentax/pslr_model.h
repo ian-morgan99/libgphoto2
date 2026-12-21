@@ -192,6 +192,7 @@ struct ipslr_handle {
     uint8_t settings_buffer[SETTINGS_BUFFER_SIZE];
 };
 
+uint32_t pslr_status_mode(const ipslr_model_info_t *model, uint32_t raw);
 ipslr_model_info_t *pslr_find_model_by_id( uint32_t id );
 
 int pslr_get_hw_jpeg_quality( ipslr_model_info_t *model, int user_jpeg_stars);
