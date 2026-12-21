@@ -1328,7 +1328,9 @@ static int ipslr_status_full(ipslr_handle_t *p, pslr_status *status) {
     }
     DPRINT("\texpected_bufsize: %d\n",expected_bufsize);
 
-    CHECK(read_result(p->fd, p->status_buffer, n > MAX_STATUS_BUF_SIZE ? MAX_STATUS_BUF_SIZE: n));
+    if (n <= 0 || n > MAX_STATUS_BUF_SIZE)
+        return PSLR_READ_ERROR;
+    CHECK(read_result(p->fd, p->status_buffer, n));
 
     if ( expected_bufsize == 0 || !p->model->status_parser_function ) {
         // limited support only
@@ -1725,6 +1727,9 @@ static int read_status(FDTYPE fd, uint8_t *buf) {
     int n;
 
     n = scsi_read(fd, cmd, 8, buf, 8);
+    /* A transport failure is not the legacy *ist short-count quirk. */
+    if (n < 0)
+        return PSLR_SCSI_ERROR;
     if (n != 8) {
         DPRINT("\tOnly got %d bytes\n", n);
         /* The *ist DS doesn't know to return the correct number of
@@ -1760,7 +1765,9 @@ static int get_result(FDTYPE fd) {
     uint8_t statusbuf[8];
     while (1) {
         //DPRINT("read out status\n");
-        CHECK(read_status(fd, statusbuf));
+        /* The caller expects a length, never a positive PSLR error. */
+        if (read_status(fd, statusbuf) != PSLR_OK)
+            return -1;
         //hexdump_debug(statusbuf, 8);
         if (statusbuf[6] == 0x01) {
             break;

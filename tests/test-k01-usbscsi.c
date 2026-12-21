@@ -10,7 +10,7 @@
 #include <sys/sysmacros.h>
 #include <unistd.h>
 
-static int sg_present, opened, busy, wrong_device, closed;
+static int empty_class, sg_present, opened, busy, wrong_device, closed;
 static const char *size = "0", *model = "DSC_K-01        ";
 static const char *alias = "usb:v25FBp0130d0105dc00dsc00dp00ic08isc06ip50in00";
 
@@ -23,14 +23,6 @@ static FILE *fixture_attr (const char *path, const char *mode)
 	if (!strcmp (path, "/sys/block/sda/size")) value = size;
 	if (!strcmp (path, "/sys/block/sda/dev")) value = "8:0";
 	return value ? fmemopen ((void *)value, strlen (value), mode) : NULL;
-}
-
-static int fixture_stat (const char *path, struct stat *st)
-{
-	(void)st;
-	assert (!strcmp (path, "/sys/class/scsi_generic"));
-	errno = ENOENT;
-	return sg_present ? 0 : -1;
 }
 
 static int fixture_open (const char *path, int flags)
@@ -70,6 +62,8 @@ static size_t index_next;
 static DIR *fixture_opendir (const char *path)
 {
 	if (!strcmp (path, "/sys/class/scsi_generic")) {
+		if (empty_class || sg_present)
+			return (DIR *)&sg_present;
 		errno = ENOENT;
 		return NULL;
 	}
@@ -80,6 +74,9 @@ static DIR *fixture_opendir (const char *path)
 
 static struct dirent *fixture_readdir (DIR *dir)
 {
+	static struct dirent sg = { .d_name = "sg4" };
+	if (dir == (DIR *)&sg_present)
+		return sg_present ? &sg : NULL;
 	assert (dir == (DIR *)&entries);
 	return index_next < sizeof (entries) / sizeof (entries[0]) ? &entries[index_next++] : NULL;
 }
@@ -87,12 +84,22 @@ static struct dirent *fixture_readdir (DIR *dir)
 #define gp_system_opendir fixture_opendir
 #define gp_system_readdir fixture_readdir
 #define gp_system_closedir(dir) ((void)(dir))
-#define stat(path, st) fixture_stat (path, st)
 #define fstat fixture_fstat
 #define fopen fixture_attr
 #define open fixture_open
 #define close fixture_close
 #define flock(fd, flags) 0
+#include <sys/ioctl.h>
+#include <scsi/sg.h>
+static int failed_status, residual;
+static int fixture_ioctl (int fd, unsigned long request, sg_io_hdr_t *hdr)
+{
+	assert (fd == 123 && request == SG_IO);
+	hdr->status = failed_status;
+	hdr->resid = residual;
+	return 0;
+}
+#define ioctl fixture_ioctl
 #include "../libgphoto2_port/usbscsi/linux.c"
 
 int main (void)
@@ -105,6 +112,12 @@ int main (void)
 	assert (gp_port_info_list_count (list) == 1);
 	assert (gp_port_info_list_lookup_path (list, "usbscsi:/dev/sda") == 0);
 	gp_port_info_list_free (list);
+	empty_class = 1;
+	assert (gp_port_info_list_new (&list) == GP_OK);
+	assert (gp_port_library_list (list) == GP_OK);
+	assert (gp_port_info_list_count (list) == 1);
+	gp_port_info_list_free (list);
+	empty_class = 0;
 	assert (gp_port_new (&port) == GP_OK);
 	assert (gp_port_usbscsi_init (port) == GP_OK);
 	strcpy (port->settings.usbscsi.path, "/dev/sda");
@@ -128,6 +141,13 @@ int main (void)
 	assert (gp_port_usbscsi_open (port) < 0 && closed == 1);
 	wrong_device = 0;
 	assert (gp_port_usbscsi_open (port) == GP_OK);
+	char cmd[8] = { (char)0xf0, 0x26 }, sense[32], data[8];
+	assert (gp_port_usbscsi_send_scsi_cmd (port, 0, cmd, 8, sense, 32, data, 8) == GP_OK);
+	failed_status = 2;
+	assert (gp_port_usbscsi_send_scsi_cmd (port, 0, cmd, 8, sense, 32, data, 8) < 0);
+	failed_status = 0;
+	residual = 1;
+	assert (gp_port_usbscsi_send_scsi_cmd (port, 0, cmd, 8, sense, 32, data, 8) < 0);
 	assert (gp_port_usbscsi_close (port) == GP_OK && closed == 2);
 	alias = "usb:v25FBp0131d0105dc00dsc00dp00ic08isc06ip50in00";
 	assert (!k01_disk ("sda", &id));

@@ -72,6 +72,7 @@
 
 struct _GPPortPrivateLibrary {
 	int fd;       /* Device handle */
+	int k01;
 };
 
 GPPortType
@@ -175,18 +176,38 @@ k01_attr (const char *disk, const char *attr, char *value, size_t size)
 	return ok;
 }
 
+/* Some heads have an empty class, others have no class at all.
+ * Do not substitute a disk on a permissions or enumeration error. */
+static int
+no_sg_devices (void)
+{
+	gp_system_dir dir = gp_system_opendir ("/sys/class/scsi_generic");
+	gp_system_dirent entry;
+	int empty;
+
+	if (!dir)
+		return errno == ENOENT;
+	errno = 0;
+	while ((entry = gp_system_readdir (dir))) {
+		if (entry->d_name[0] != '.')
+			break;
+	}
+	empty = !entry && !errno;
+	gp_system_closedir (dir);
+	return empty;
+}
+
 static int
 k01_disk (const char *disk, dev_t *device)
 {
 	char buf[128], tail;
 	unsigned int maj, min;
-	struct stat st;
 
 	if (strncmp (disk, "sd", 2) || !disk[2] ||
 	    disk[2 + strspn (disk + 2, "abcdefghijklmnopqrstuvwxyz")])
 		return 0;
 	/* Use the ordinary sg path whenever available. */
-	if (!stat ("/sys/class/scsi_generic", &st) || errno != ENOENT)
+	if (!no_sg_devices ())
 		return 0;
 	if (!k01_attr (disk, "device/../../../modalias", buf, sizeof (buf)) ||
 	    strncasecmp (buf, "usb:v25FBp0130d", strlen ("usb:v25FBp0130d")) ||
@@ -254,13 +275,9 @@ gp_port_library_list (GPPortInfoList *list)
 	GPPortInfo		info;
 	unsigned short		vendor_id, product_id;
 
-	int disks = 0;
+	int disks = no_sg_devices ();
 
-	dir = gp_system_opendir ("/sys/class/scsi_generic");
-	if (!dir && errno == ENOENT) {
-		disks = 1;
-		dir = gp_system_opendir ("/sys/block");
-	}
+	dir = gp_system_opendir (disks ? "/sys/block" : "/sys/class/scsi_generic");
 	if (dir == NULL)
 		return GP_OK;
 
@@ -341,6 +358,13 @@ gp_port_usbscsi_open (GPPort *port)
 		return GP_ERROR_IO_USB_FIND;
 	}
 
+	port->pl->k01 = block;
+	if (!block && !strncmp (path, "/dev/sg", 7)) {
+		unsigned short vid, pid;
+		port->pl->k01 = gp_port_usbscsi_get_usb_id (path + 5, &vid, &pid) == GP_OK &&
+				vid == 0x25fb && pid == 0x0130;
+	}
+
 	result = gp_port_usbscsi_lock (port);
 	for (i = 0; i < max_tries && result == GP_ERROR_IO_LOCK; i++) {
 		GP_LOG_D ("Failed to get a lock, trying again...");
@@ -411,6 +435,16 @@ static int gp_port_usbscsi_send_scsi_cmd (GPPort *port, int to_dev, char *cmd,
 	{
 		gp_port_set_error (port, _("Could not send scsi command to: "
 			"'%s' (%m)."), port->settings.usbscsi.path);
+		return GP_ERROR_IO;
+	}
+	/* SG_IO can complete the ioctl while the device rejected the CDB.
+	 * K-01 vendor transfers use exact lengths. Standard INQUIRY permits
+	 * residual data and must not be treated as a short status packet. */
+	if (port->pl->k01 && cmd_size > 0 && (unsigned char)cmd[0] == 0xf0 &&
+	    (io_hdr.status || io_hdr.host_status || io_hdr.driver_status ||
+	     (io_hdr.info & SG_INFO_OK_MASK) || io_hdr.resid)) {
+		gp_port_set_error (port, _("K-01 SCSI completion failed (status %u, host %u, driver %u, residual %d)."),
+				   io_hdr.status, io_hdr.host_status, io_hdr.driver_status, io_hdr.resid);
 		return GP_ERROR_IO;
 	}
 	return GP_OK;

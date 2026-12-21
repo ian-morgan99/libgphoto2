@@ -91,9 +91,25 @@ pslr_result_to_gp (int result)
 }
 
 static bool
+is_k01 (const ipslr_handle_t *p)
+{
+	return p->model && p->model->id == 0x12ef8;
+}
+
+static bool
+exposure_matches (const ipslr_handle_t *p, pslr_rational_t actual, pslr_rational_t requested)
+{
+	if (!is_k01 (p))
+		return actual.nom == requested.nom && actual.denom == requested.denom;
+	/* Reject the K-01 0/0 Bulb sentinel before comparing fractions. */
+	return actual.nom > 0 && actual.denom > 0 && requested.nom > 0 && requested.denom > 0 &&
+		(int64_t)actual.nom * requested.denom == (int64_t)requested.nom * actual.denom;
+}
+
+static bool
 k01_full_stops (const ipslr_handle_t *p, const pslr_status *status)
 {
-	return p->model && p->model->id == 0x12ef8 &&
+	return is_k01 (p) &&
 		status->custom_sensitivity_steps == PSLR_CUSTOM_SENSITIVITY_STEPS_1EV;
 }
 
@@ -107,7 +123,7 @@ full_stop_iso (int iso)
 static bool
 k01_bulb (const ipslr_handle_t *p, const pslr_status *status)
 {
-	return p->model && p->model->id == 0x12ef8 &&
+	return is_k01 (p) &&
 		(status->exposure_mode == PSLR_EXPOSURE_MODE_B ||
 		 status->exposure_mode == PSLR_EXPOSURE_MODE_B_OFFAUTO);
 }
@@ -303,7 +319,8 @@ camera_summary (Camera *camera, CameraText *summary, GPContext *context)
 	char		*statusinfo;
 	pslr_status	status;
 
-	pslr_get_status (&camera->pl->pslr, &status);
+	if (pslr_get_status (&camera->pl->pslr, &status) != PSLR_OK)
+		return GP_ERROR_IO;
 
 	statusinfo = pslr_get_status_info( &camera->pl->pslr, status );
 
@@ -1139,7 +1156,10 @@ camera_set_config (Camera *camera, CameraWidget *window, GPContext *context)
 			gp_log (GP_LOG_ERROR, "pentax", "Could not decode iso %s", sval);
 			return GP_ERROR_BAD_PARAMETERS;
 		}
-		if (k01_full_stops (&camera->pl->pslr, &status) && !full_stop_iso (iso))
+		if (is_k01 (&camera->pl->pslr) &&
+		    (iso < pslr_get_model_extended_iso_min (&camera->pl->pslr) ||
+		     iso > pslr_get_model_extended_iso_max (&camera->pl->pslr) ||
+		     (k01_full_stops (&camera->pl->pslr, &status) && !full_stop_iso (iso))))
 			return GP_ERROR_BAD_PARAMETERS;
 		result = pslr_set_iso (&camera->pl->pslr, iso, 0, 0);
 		if (result != PSLR_OK)
@@ -1148,6 +1168,10 @@ camera_set_config (Camera *camera, CameraWidget *window, GPContext *context)
 		if (result != PSLR_OK)
 			return pslr_result_to_gp (result);
 		if (status.current_iso != (uint32_t) iso) {
+			if (is_k01 (&camera->pl->pslr))
+				gp_log (GP_LOG_ERROR, "pentax", "K-01 ISO readback: mode=%u fixed=%u current=%u step=%u",
+					status.exposure_mode, status.fixed_iso, status.current_iso,
+					status.custom_sensitivity_steps);
 			gp_log (GP_LOG_ERROR, "pentax", "ISO did not apply: requested %d, got %u",
 				iso, status.current_iso);
 			return GP_ERROR;
@@ -1227,14 +1251,16 @@ camera_set_config (Camera *camera, CameraWidget *window, GPContext *context)
 			gp_log (GP_LOG_ERROR, "pentax", "Could not decode shutterspeed %s", sval);
 			return GP_ERROR_BAD_PARAMETERS;
 		}
+		if (is_k01 (&camera->pl->pslr) &&
+		    (int64_t)speed.nom * pslr_get_model_fastest_shutter_speed (&camera->pl->pslr) < speed.denom)
+			return GP_ERROR_BAD_PARAMETERS;
 		result = pslr_set_shutter (&camera->pl->pslr, speed);
 		if (result != PSLR_OK)
 			return pslr_result_to_gp (result);
 		result = pslr_get_status (&camera->pl->pslr, &status);
 		if (result != PSLR_OK)
 			return pslr_result_to_gp (result);
-		if (status.set_shutter_speed.nom != speed.nom ||
-		    status.set_shutter_speed.denom != speed.denom) {
+		if (!exposure_matches (&camera->pl->pslr, status.set_shutter_speed, speed)) {
 			gp_log (GP_LOG_ERROR, "pentax", "Shutter speed did not apply: requested %d/%d, got %u/%u",
 				speed.nom, speed.denom, status.set_shutter_speed.nom,
 				status.set_shutter_speed.denom);
@@ -1260,8 +1286,7 @@ camera_set_config (Camera *camera, CameraWidget *window, GPContext *context)
 		result = pslr_get_status (&camera->pl->pslr, &status);
 		if (result != PSLR_OK)
 			return pslr_result_to_gp (result);
-		if (status.set_aperture.nom != aperture.nom ||
-		    status.set_aperture.denom != aperture.denom) {
+		if (!exposure_matches (&camera->pl->pslr, status.set_aperture, aperture)) {
 			gp_log (GP_LOG_ERROR, "pentax", "Aperture did not apply: requested %d/%d, got %u/%u",
 				aperture.nom, aperture.denom, status.set_aperture.nom,
 				status.set_aperture.denom);
