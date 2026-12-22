@@ -1,5 +1,13 @@
 # Pentax real-hardware test log
 
+## K-1 II 2.51 locked Bulb · 22 December 2026
+
+Physical PC USB 25fb:0183, firmware 2.51. Raw mode 9, Tv-changeable=no, timer 20/1. Driver 825d999b6 advertised a writable 1/800 and 56 entries including 00:00. This change returns read-only 00:20 as the only shutterspeed choice. The separate pentaxdirectshutter diagnostic still exposes 1/800. No shutter write attempted.
+
+Using harness 067f257d17ac8ff3db2aee1f9d05d6a511778bed, the locked-menu check failed on the original pin and passed on the local build. Discovery, widget shape, ISO 1600 → 400 → 1600 and aperture f/1.6 → f/2 → f/1.6 passed with independent reads. RAW+JPEG retained. No shutter, focus drive or preview. 37 offline driver tests passed. Raw workstation evidence is in BenroPolarisPatcher/out/availability-20261222.
+
+IT2 2.6.2.5 RemoteAssistant/MtpDevice.cs lines 1566–1584, 2462–2526 and 5117–5144 map index to the 64-bit Tv list and use bit 1 for Tv changes. MainWindow.cs:3987 gates the selector. See IMAGE_TRANSMITTER_SETTING_PATH.md for transport and readiness. The single read-only entry is our compatibility choice. The generic alias fetches one additional conditions sample on K-1 II only. No new command or changed payload. The existing direct diagnostic, other USB identities and K-3 III timer route remain separate. Cross-body and live Polaris verification pending.
+
 ## K-01 MSC · 21 December 2026
 
 K-01 MSC 25fb:0130, SCSI INQUIRY revision 1.05, PC /dev/sg4. At 825d999b6, raw mode 9 reported as Unknown mode 7. ISO 800 → 400 failed and remained 800. Shutter 1/200 → 1/125 returned 0/0. Restore to 1/200 also returned 0/0. Verify in M before further writes. No aperture write, AF, capture or deletion.

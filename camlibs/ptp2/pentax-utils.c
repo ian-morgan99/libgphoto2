@@ -101,6 +101,15 @@ pentax_exposure_mode_name (uint32_t exposure_mode)
 }
 
 int
+pentax_locked_bulb (uint32_t model, uint16_t product, const PentaxConditions *conditions)
+{
+	return model == PENTAX_MODEL_K1_MARK_II && product == 0x0183 &&
+		(conditions->exposure_mode == PENTAX_EXP_MODE_BULB ||
+		 conditions->exposure_mode == PENTAX_EXP_MODE_BULB_LENS) &&
+		!(conditions->capability_flags & PENTAX_CONDITION_CAN_CHANGE_TV);
+}
+
+int
 pentax_shutter_write_permitted (uint32_t capability_flags, uint64_t requested,
         const uint32_t *advertised_seconds, unsigned int advertised_count)
 {

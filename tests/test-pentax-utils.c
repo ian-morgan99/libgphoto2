@@ -131,6 +131,18 @@ main (void)
 	PentaxCaptureBuffer buffer = {0};
 	PentaxConditions conditions, unchanged;
 
+	memset (&conditions, 0, sizeof (conditions));
+	conditions.exposure_mode = PENTAX_EXP_MODE_BULB;
+	conditions.capability_flags = PENTAX_CONDITION_BULB_TIMER;
+	CHECK (pentax_locked_bulb (PENTAX_MODEL_K1_MARK_II, 0x0183, &conditions));
+	CHECK (!pentax_locked_bulb (PENTAX_MODEL_K3_MARK_III, 0x0189, &conditions));
+	CHECK (!pentax_locked_bulb (PENTAX_MODEL_K1_MARK_II, 0x0182, &conditions));
+	conditions.capability_flags |= PENTAX_CONDITION_CAN_CHANGE_TV;
+	CHECK (!pentax_locked_bulb (PENTAX_MODEL_K1_MARK_II, 0x0183, &conditions));
+	conditions.exposure_mode = PENTAX_EXP_MODE_MANUAL;
+	conditions.capability_flags = 0;
+	CHECK (!pentax_locked_bulb (PENTAX_MODEL_K1_MARK_II, 0x0183, &conditions));
+
 	CHECK (pentax_bulb_action_mode_supported (PENTAX_EXP_MODE_BULB));
 	CHECK (pentax_bulb_action_mode_supported (PENTAX_EXP_MODE_BULB_LENS));
 	CHECK (pentax_bulb_action_mode_supported (PENTAX_EXP_MODE_ASTROTRACER));

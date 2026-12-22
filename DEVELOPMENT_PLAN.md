@@ -1,5 +1,9 @@
 # Pentax support: executable development plan
 
+## K-1 II 2.51 locked Bulb · 22 December 2026
+
+Physical PC test passed for the locked 20 s timer. Next measure the extra conditions read during preview and check M → B → M on the physical dial before adopting the change on Polaris. Keep K-3 III writable timers separate. No physical capture or duration claim.
+
 ## K-01 MSC · 21 December 2026
 
 Keep the K-01 on PC in MSC for the next manual-mode check. Confirm dial M, timed shutter and actual ISO before any writes. Verify one advertised full-stop ISO change and exact restoration, stopping on mismatch. Then test shutter and aperture independently. Use a registered matched-stack candidate on Polaris for #379 only after the PC checks. Verify USB, SCSI discovery, Clog and Mlog 286 before attempting a capture. Native live view remains unavailable through this camlib.

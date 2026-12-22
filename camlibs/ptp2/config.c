@@ -9719,6 +9719,37 @@ _get_Pentax_DirectShutter (CONFIG_GET_ARGS)
 
 	if (!params->pentax.supported_model || !params->pentax.vendor_mode_enabled)
 		return GP_ERROR_NOT_SUPPORTED;
+	/* IT2 MainWindow IsTvChangeable gate. K-1 II can return a complete
+	 * Manual 0xd00f descriptor in B (1/800 observed with timer 20 s).
+	 * Keep pentaxdirectshutter available for raw descriptor diagnostics. */
+	if (params->pentax.model_no == PENTAX_MODEL_K1_MARK_II &&
+	    params->pentax.usb_product == 0x0183 && !strcmp (menu->name, "shutterspeed")) {
+		unsigned char *data = NULL;
+		unsigned int size = 0;
+		PentaxConditions conditions;
+		ret = ptp_pentax_get_all_conditions (params, &data, &size);
+		result = ret == PTP_RC_OK ? pentax_parse_conditions (data, size, &conditions)
+			: translate_ptp_result (ret);
+		free (data);
+		if (result < GP_OK)
+			return result;
+		if (conditions.capability_flags & PENTAX_CONDITION_TASK_CHANGING)
+			return GP_ERROR_CAMERA_BUSY;
+		if (pentax_locked_bulb (params->pentax.model_no, params->pentax.usb_product, &conditions)) {
+			char current[24] = "Bulb";
+			unsigned int secs = conditions.bulb_timer_seconds;
+			if ((conditions.capability_flags & PENTAX_CONDITION_BULB_TIMER) &&
+			    conditions.bulb_timer_denominator == 1 && secs && secs <= 5999)
+				snprintf (current, sizeof (current), "%02u:%02u", secs / 60, secs % 60);
+			result = gp_widget_new (GP_WIDGET_RADIO, _(menu->label), widget);
+			if (result < GP_OK)
+				return result;
+			gp_widget_set_name (*widget, menu->name);
+			gp_widget_add_choice (*widget, current);
+			gp_widget_set_value (*widget, current);
+			return gp_widget_set_readonly (*widget, 1);
+		}
+	}
 	memset (&desc, 0, sizeof (desc));
 	ret = ptp_generic_getdevicepropdesc (params, PTP_DPC_PENTAX_ShutterSpeed,
 		&desc);
@@ -12291,6 +12322,11 @@ _put_Pentax_DirectShutter (CONFIG_PUT_ARGS)
 	result = _pentax_readiness_preflight (params, &conditions);
 	if (result < GP_OK)
 		return result;
+	if (pentax_locked_bulb (params->pentax.model_no, params->pentax.usb_product, &conditions)) {
+		const char *name = NULL;
+		if (gp_widget_get_name (widget, &name) < GP_OK || !name || strcmp (name, "pentaxdirectshutter"))
+			return GP_ERROR_NOT_SUPPORTED;
+	}
 	memset (&desc, 0, sizeof (desc));
 	memset (&value, 0, sizeof (value));
 	ret = ptp_generic_getdevicepropdesc (params, PTP_DPC_PENTAX_ShutterSpeed,

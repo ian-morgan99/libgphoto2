@@ -239,6 +239,10 @@ int pentax_bulb_action_model_supported (uint32_t model_no, uint16_t usb_product)
  * a negative or wrapped duration. */
 uint32_t pentax_bulb_hold_to_seconds (uint64_t start_ms, uint64_t now_ms);
 
+/* The public shutter selector must not expose a previous Manual list
+ * while K-1 II reports a locked Bulb dial. */
+int pentax_locked_bulb (uint32_t model, uint16_t product, const PentaxConditions *conditions);
+
 /* Whole-second timer layout for PTP_DPC_PENTAX_ShutterSpeed, matching
  * _put_Ricoh_ShutterSpeed: numerator in the low 32 bits, denominator in the high
  * 32 bits. */
