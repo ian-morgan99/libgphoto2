@@ -9978,7 +9978,7 @@ _put_Pentax_BulbTimerProbe (CONFIG_PUT_ARGS)
 	if (before.exposure_mode != PENTAX_EXP_MODE_BULB ||
 	    !(before.capability_flags & PENTAX_CONDITION_BULB_TIMER))
 		return GP_ERROR_NOT_SUPPORTED;
-	*alreadyset = 1;
+	if (alreadyset) *alreadyset = 1;
 	response = ptp_pentax_interrupt (params);
 	GP_LOG_D ("K-1 II Green probe: timer on, response 0x%04x", response);
 	if (response != PTP_RC_OK)
@@ -12403,7 +12403,7 @@ _put_Pentax_DirectShutter (CONFIG_PUT_ARGS)
 				snprintf (label, sizeof (label), "%02u:%02u", secs / 60, secs % 60);
 				if (selected && !strcmp (selected, label)) {
 					params->pentax.software_bulb_seconds = secs;
-					*alreadyset = 1;
+					if (alreadyset) *alreadyset = 1;
 					return GP_OK;
 				}
 			}

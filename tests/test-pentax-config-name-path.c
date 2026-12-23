@@ -58,6 +58,9 @@ typedef int (*cam_set_single_config_fn)(Camera *camera, const char *confname,
 #define GENERIC_PROP 0xd406
 
 static int wire_requests;
+#ifdef LIBGPHOTO2_ENABLE_PENTAX_RESEARCH_CAPTURE
+static int bulb_fixture, timer_enabled, green_count, apply_green, unexpected;
+#endif
 
 /* Reject writes so the setter path can be exercised without a body. Reads resolve from the
  * seeded descriptor cache and never get here. */
@@ -68,6 +71,19 @@ reject_write (PTPParams *params, PTPContainer *request, int phase)
         (void) request;
         (void) phase;
         wire_requests++;
+#ifdef LIBGPHOTO2_ENABLE_PENTAX_RESEARCH_CAPTURE
+        if (bulb_fixture) {
+                if (request->Code == PTP_OC_PENTAX_GetAllConditions)
+                        return PTP_RC_OK;
+                if (request->Code == PTP_OC_PENTAX_InterruptFunction && !request->Nparam) {
+                        green_count++;
+                        if (apply_green)
+                                timer_enabled = 0;
+                        return PTP_RC_OK;
+                }
+                unexpected++;
+        }
+#endif
         return PTP_RC_GeneralError;
 }
 
@@ -80,6 +96,15 @@ send_idle_conditions (PTPParams *params, PTPContainer *request, PTPDataHandler *
         (void) request;
         conditions[184] = 8; /* Manual */
         conditions[504] = 15; /* Av, Tv, ISO and EV changeable */
+#ifdef LIBGPHOTO2_ENABLE_PENTAX_RESEARCH_CAPTURE
+        if (bulb_fixture) {
+                conditions[24] = 3;
+                conditions[184] = 9;
+                conditions[504] = timer_enabled ? 0x40 : 0;
+                conditions[272] = 20;
+                conditions[276] = 1;
+        }
+#endif
         return handler->putfunc (params, handler->priv, sizeof (conditions), conditions);
 }
 
@@ -326,6 +351,56 @@ main (void)
                 return 1;
         }
 
+#ifdef LIBGPHOTO2_ENABLE_PENTAX_RESEARCH_CAPTURE
+        /* Run through the built ptp2 public config handlers, with just
+         * the PTP wire replaced. No timer property writes are permitted. */
+        {
+                CameraWidget *tv = NULL, *probe = NULL;
+                PTPParams *params = &cam->pl->params;
+                int rd, on = 1;
+                const char *label = NULL;
+                uint16_t *ops = realloc (params->deviceinfo.Operations, 4 * sizeof (*ops));
+                CHECK (ops);
+                ops[2] = PTP_OC_PENTAX_GetAllConditions;
+                ops[3] = PTP_OC_PENTAX_InterruptFunction;
+                params->deviceinfo.Operations = ops;
+                params->deviceinfo.Operations_len = 4;
+                params->pentax.usb_product = 0x0183;
+                bulb_fixture = timer_enabled = 1;
+                CHECK (get_single (cam, "shutterspeed", &tv, context) == GP_OK);
+                CHECK (gp_widget_count_choices (tv) == 1);
+                CHECK (gp_widget_get_readonly (tv, &rd) == GP_OK && rd);
+                CHECK (gp_widget_get_value (tv, &label) == GP_OK && !strcmp (label, "00:20"));
+                gp_widget_free (tv);
+                CHECK (get_single (cam, "pentaxbulbtimerprobe", &probe, context) == GP_OK);
+                CHECK (gp_widget_set_value (probe, &on) == GP_OK);
+                CHECK (set_single (cam, "pentaxbulbtimerprobe", probe, context) < GP_OK);
+                CHECK (timer_enabled && green_count == 1);
+                apply_green = 1;
+                CHECK (gp_widget_set_changed (probe, 1) == GP_OK);
+                CHECK (set_single (cam, "pentaxbulbtimerprobe", probe, context) == GP_OK);
+                CHECK (!timer_enabled && green_count == 2);
+                CHECK (gp_widget_set_changed (probe, 1) == GP_OK);
+                CHECK (set_single (cam, "pentaxbulbtimerprobe", probe, context) < GP_OK);
+                gp_widget_free (probe);
+                tv = NULL;
+                CHECK (get_single (cam, "shutterspeed", &tv, context) == GP_OK);
+                CHECK (gp_widget_get_readonly (tv, &rd) == GP_OK && !rd);
+                CHECK (gp_widget_count_choices (tv) == 64);
+                CHECK (gp_widget_get_choice (tv, 0, &label) == GP_OK && !strcmp (label, "00:01"));
+                CHECK (gp_widget_get_choice (tv, 63, &label) == GP_OK && !strcmp (label, "10:00"));
+                CHECK (gp_widget_set_value (tv, "10:00") == GP_OK);
+                CHECK (set_single (cam, "shutterspeed", tv, context) == GP_OK);
+                CHECK (params->pentax.software_bulb_seconds == 600);
+                gp_widget_free (tv);
+                tv = NULL;
+                CHECK (get_single (cam, "shutterspeed", &tv, context) == GP_OK);
+                CHECK (gp_widget_get_value (tv, &label) == GP_OK && !strcmp (label, "10:00"));
+                gp_widget_free (tv);
+                CHECK (green_count == 2 && !unexpected);
+                puts ("PASS: simulated K-1 II timer readback, Green and software presets");
+        }
+#endif
         gp_widget_free (iso);
         gp_widget_free (iso_q);
         gp_widget_free (other_q);
