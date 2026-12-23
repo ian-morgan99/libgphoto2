@@ -188,11 +188,13 @@ seed_pentax_params (PTPParams *params)
         dpd[0].DataType       = PTP_DTC_UINT32;
         dpd[0].GetSet         = PTP_DPGS_GetSet;
         dpd[0].FormFlag       = PTP_DPFF_Enumeration;
-        dpd[0].FORM.Enum.NumberOfValues = 2;
-        dpd[0].FORM.Enum.SupportedValue = calloc (2, sizeof (PTPPropValue));
+        /* K-1 II full-stop list in the v137 code 265 reply. */
+        dpd[0].FORM.Enum.NumberOfValues = 12;
+        dpd[0].FORM.Enum.SupportedValue = calloc (12, sizeof (PTPPropValue));
         if (dpd[0].FORM.Enum.SupportedValue) {
-                dpd[0].FORM.Enum.SupportedValue[0].u32 = 200;
-                dpd[0].FORM.Enum.SupportedValue[1].u32 = 400;
+                unsigned int i;
+                for (i = 0; i < 12; ++i)
+                        dpd[0].FORM.Enum.SupportedValue[i].u32 = 100U << i;
         }
         dpd[0].CurrentValue.u32 = 200;
         dpd[0].timestamp = time (NULL);
@@ -289,6 +291,13 @@ main (void)
         char *iso_value = NULL;
         CHECK (gp_widget_get_value (iso, &iso_value) == GP_OK);
         CHECK (iso_value && !strcmp (iso_value, "200"));
+        {
+                const char *choice = NULL;
+                CHECK (gp_widget_count_choices (iso) == 12);
+                CHECK (gp_widget_get_choice (iso, 6, &choice) == GP_OK && !strcmp (choice, "6400"));
+                CHECK (gp_widget_get_choice (iso, 7, &choice) == GP_OK && !strcmp (choice, "12800"));
+                CHECK (gp_widget_get_choice (iso, 11, &choice) == GP_OK && !strcmp (choice, "204800"));
+        }
 
         /* --- 2. Section-qualified names resolve without walking the tree. --- */
         CameraWidget *iso_q = NULL;
