@@ -241,6 +241,9 @@ uint32_t pentax_bulb_hold_to_seconds (uint64_t start_ms, uint64_t now_ms);
 
 /* The public shutter selector must not expose a previous Manual list
  * while K-1 II reports a locked Bulb dial. */
+#define PENTAX_SOFTWARE_BULB_CHOICES 64
+unsigned int pentax_software_seconds (unsigned int index);
+int pentax_software_bulb (uint32_t model, uint16_t product, const PentaxConditions *conditions);
 int pentax_locked_bulb (uint32_t model, uint16_t product, const PentaxConditions *conditions);
 
 /* Whole-second timer layout for PTP_DPC_PENTAX_ShutterSpeed, matching

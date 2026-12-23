@@ -70,6 +70,23 @@ def main() -> int:
         config, "_pentax_verify_rational_in_conditions (PTPParams *params,"))
     gate = function_body(utils, "pentax_shutter_write_permitted (uint32_t capability_flags,")
 
+    probe = strip_comments(function_body(config, "_put_Pentax_BulbTimerProbe (CONFIG_PUT_ARGS)"))
+    require(probe.count("ptp_pentax_interrupt (params)") == 1 and
+            probe.index("_pentax_readiness_preflight (params, &before)") <
+            probe.index("PENTAX_CONDITION_BULB_TIMER") <
+            probe.index("ptp_pentax_interrupt (params)") <
+            probe.index("_pentax_readiness_preflight (params, &after)") <
+            probe.index("pentax_software_bulb ("),
+            "the opt-in Green probe must verify the timer transition without replay")
+    require(all(key in probe for key in ("PENTAX_MODEL_K1_MARK_II", "0x0183",
+            "PENTAX_EXP_MODE_BULB", "inliveview", "capture_output_pending",
+            "requested != 1", "PTP_PENTAX_TRANSFER_IDLE")),
+            "Green probe must require explicit request and idle K-1 II in B")
+    require("ptp_pentax_interrupt" not in shutter and
+            shutter.index("pentax_software_bulb (") < shutter.index("software_bulb_seconds = secs") <
+            shutter.index("ptp_generic_getdevicepropdesc ("),
+            "software presets must be local and cannot press Green or use descriptor indices")
+
     # --- Change 1: the gate is a single shared predicate, not an inline OR. ---
     require("pentax_shutter_write_permitted (" in shutter,
             "shutter put must decide capability through the shared predicate")

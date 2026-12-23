@@ -65,7 +65,10 @@ static int clear_pending_on_shared_admission;
 #define EXPECTED_SECONDS 25U
 #define EXPECTED_SHUTTER (((uint64_t) 1 << 32) | EXPECTED_SECONDS)
 
-static uint64_t pentax_monotonic_ms (void) { return NOW_MS; }
+static uint64_t now_ms = NOW_MS;
+static uint16_t start_response;
+static uint64_t pentax_monotonic_ms (void) { return now_ms; }
+static void fake_sleep (unsigned int us) { now_ms += us / 1000; }
 
 static Camera camera;
 static CameraPrivateLibrary private;
@@ -104,7 +107,9 @@ uint16_t ptp_setdevicepropvalue (PTPParams *params, uint32_t property,
 
 uint16_t ptp_pentax_terminate_capture (PTPParams *params, uint32_t mode)
 {
-    (void) params; (void) mode;
+    (void) params;
+    if (used && operations[0] == 'I')
+        CHECK (mode == 2);
     record ('T');
     terminate_calls++;
     return terminate_result;
@@ -127,7 +132,16 @@ static GPContextFeedback fake_cancel (GPContext *ctx, void *data)
 }
 
 /* The extracted body is included after the mocks so its calls bind to them. */
+static uint16_t pentax_initiate_experimental_held_capture (PTPParams *params, uint32_t focus)
+{
+    CHECK (params == &private.params && focus == 2 && now_ms == START_MS);
+    record ('I');
+    now_ms += 37; /* admission latency must not shorten the exposure */
+    return start_response;
+}
+#define usleep fake_sleep
 #include "test-pentax-bulb-action.inc"
+#undef usleep
 
 static int camera_pentax_capture_internal (Camera *cam, CameraFilePath *path,
     GPContext *ctx, int mode)
@@ -342,6 +356,37 @@ static void test_non_pentax_control (void)
     CHECK (strcmp (operations, "") == 0);
 }
 
+static void test_software_bulb (void)
+{
+    int stopped;
+    unsigned int seconds;
+    for (seconds = 1; seconds <= 600; seconds *= 600) {
+        fixture (0, PTP_PENTAX_TRANSFER_IDLE);
+        now_ms = START_MS;
+        start_response = PTP_RC_OK;
+        CHECK (pentax_run_software_bulb (&private.params, context, 2, seconds, &stopped) == PTP_RC_OK);
+        CHECK (stopped && !strcmp (operations, "IT") && terminate_calls == 1);
+        CHECK (now_ms == START_MS + 37 + seconds * 1000);
+    }
+    fixture (0, PTP_PENTAX_TRANSFER_IDLE);
+    now_ms = START_MS;
+    cancel_answer = 1;
+    CHECK (pentax_run_software_bulb (&private.params, context, 2, 600, &stopped) == PTP_RC_OK);
+    CHECK (stopped && !strcmp (operations, "IT") && now_ms == START_MS + 37);
+    fixture (0, PTP_PENTAX_TRANSFER_IDLE);
+    now_ms = START_MS;
+    start_response = PTP_RC_DeviceBusy;
+    CHECK (pentax_run_software_bulb (&private.params, context, 2, 1, &stopped) == PTP_RC_DeviceBusy);
+    CHECK (!stopped && !strcmp (operations, "I"));
+    fixture (0, PTP_PENTAX_TRANSFER_IDLE);
+    now_ms = START_MS;
+    start_response = PTP_RC_OK;
+    terminate_result = PTP_RC_DeviceBusy;
+    CHECK (pentax_run_software_bulb (&private.params, context, 2, 1, &stopped) == PTP_RC_DeviceBusy);
+    CHECK (stopped && !strcmp (operations, "IT") && terminate_calls == 1);
+    now_ms = NOW_MS;
+}
+
 int main (void)
 {
     context = gp_context_new ();
@@ -360,6 +405,7 @@ int main (void)
     test_stop_already_terminated_continues ();
     test_stop_without_start_refused ();
     test_non_pentax_control ();
+    test_software_bulb ();
 
     gp_context_unref (context);
     printf ("PASS: %u Pentax held-Bulb action cases against a mocked transport. "

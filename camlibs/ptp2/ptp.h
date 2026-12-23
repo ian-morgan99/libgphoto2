@@ -4184,6 +4184,8 @@ struct _PTPParams {
 		 * state records the time here instead of refusing with GP_ERROR_NOT_SUPPORTED,
 		 * and the matching stop turns the measured hold into a shutter-speed write
 		 * plus one ordinary camera-timed capture.  Zero means nothing is pending. */
+		/* Local duration only. Never encode as a 0xd00f index. */
+		uint32_t software_bulb_seconds;
 		int bulb_action_timed_fallback;
 		uint64_t bulb_action_start_ms;
 		/* Bulb timer the body reported at the pre-shutter probe, diagnostics only.

@@ -38,6 +38,7 @@ if not enum:
 functions = [
     enum.group(0),
     extract(source, "int\ntranslate_ptp_result (uint16_t result)"),
+    extract(source, "static uint16_t\npentax_run_software_bulb (PTPParams *params, GPContext *context,"),
     extract(source, "int\nptp2_pentax_bulb_action (Camera *camera, int enabled,"
                     " GPContext *context)"),
 ]

@@ -6798,8 +6798,7 @@ static uint16_t
 pentax_initiate_experimental_held_capture (PTPParams *params,
 	uint32_t focus_mode)
 {
-	/* Research-only action, model-gated before entry.  K-3 III is explicitly
-	 * blocked in ptp2_pentax_bulb_action(). */
+	/* Research-only action. The caller gates the model and live exposure mode. */
 	return ptp_pentax_initiate_capture (params, 2U, focus_mode, 0, 0, 0);
 }
 
@@ -6839,6 +6838,37 @@ pentax_admission_apply_output_obligation (PTPParams *params,
 	return PENTAX_ADMISSION_BLOCK_OUTPUT_UNRESOLVED;
 }
 
+/* IT2 starts its clock after successful release mode 2. A regular
+ * capture with a host preset owns both edges. The explicit wheel already
+ * owns its own clock in pgphoto and must never sleep here as well. */
+static uint16_t
+pentax_run_software_bulb (PTPParams *params, GPContext *context,
+		uint32_t focus_mode, unsigned int seconds, int *stopped)
+{
+	uint64_t start, now, duration = seconds * 1000U;
+	uint16_t response;
+	*stopped = 0;
+	if (!seconds || seconds > 600)
+		return PTP_RC_InvalidParameter;
+	response = pentax_initiate_experimental_held_capture (params, focus_mode);
+	if (response != PTP_RC_OK)
+		return response;
+	start = pentax_monotonic_ms ();
+	fprintf (stderr, "[pentax] software-bulb accepted mode=2 seconds=%u start_ms=%llu\n",
+		seconds, (unsigned long long)start);
+	/* Always send the stop, even if the clock fails or the client
+	 * cancels. Never replay an ambiguous stop. */
+	while (start && (now = pentax_monotonic_ms ()) >= start &&
+	       now - start < duration) {
+		uint64_t left = duration - (now - start);
+		if (context && gp_context_cancel (context) == GP_CONTEXT_FEEDBACK_CANCEL)
+			break;
+		usleep ((left < 25 ? left : 25) * 1000);
+	}
+	*stopped = 1;
+	return ptp_pentax_terminate_capture (params, 2U);
+}
+
 static int
 camera_pentax_capture_internal (Camera *camera, CameraFilePath *path,
 	GPContext *context, PentaxCaptureMode mode)
@@ -6846,6 +6876,8 @@ camera_pentax_capture_internal (Camera *camera, CameraFilePath *path,
 	static unsigned long long next_capture_id;
 	unsigned long long capture_id = __sync_add_and_fetch (&next_capture_id, 1);
 	PTPParams *params = &camera->pl->params;
+	unsigned int software_seconds = 0;
+	int software_stopped = 0;
 	int bulb_action_start = mode == PENTAX_CAPTURE_BULB_START;
 	int bulb_action_finalize = mode == PENTAX_CAPTURE_BULB_FINALIZE;
 	PentaxCaptureBuffer capture = {0};
@@ -7211,9 +7243,32 @@ camera_pentax_capture_internal (Camera *camera, CameraFilePath *path,
 			return pre_capture_conditions_known ? GP_ERROR_NOT_SUPPORTED :
 				GP_ERROR_CAMERA_BUSY;
 		}
+		if (mode == PENTAX_CAPTURE_TIMED && pre_capture_conditions_known &&
+		    pentax_software_bulb (params->pentax.model_no, params->pentax.usb_product,
+			&pre_capture_conditions)) {
+			software_seconds = params->pentax.software_bulb_seconds;
+			if (!software_seconds)
+				software_seconds = 1;
+			if (context && gp_context_cancel (context) == GP_CONTEXT_FEEDBACK_CANCEL) {
+				free (bdata);
+				return GP_ERROR_CANCEL;
+			}
+		}
 		if (bulb_action_start &&
 		    (pre_capture_conditions.capability_flags &
 		     PENTAX_CONDITION_BULB_TIMER)) {
+			/* A wheel request is a start/stop pair. With the K-1 II
+			 * timer on, waiting until stop to fire doubles the delay.
+			 * Ordinary body-timed captures remain release mode 0. */
+			if (params->pentax.model_no == PENTAX_MODEL_K1_MARK_II &&
+			    params->pentax.usb_product == 0x0183 &&
+			    (pre_capture_conditions.exposure_mode == PENTAX_EXP_MODE_BULB ||
+			     pre_capture_conditions.exposure_mode == PENTAX_EXP_MODE_BULB_LENS)) {
+				free (bdata);
+				gp_context_error (context,
+					_("Disable the K-1 II Bulb timer to use software timing."));
+				return GP_ERROR_NOT_SUPPORTED;
+			}
 			/* The camera-timed path is intentionally not converted into a held-shutter
 			 * action: the body runs its own countdown and rejects a held start.  Refusing
 			 * outright used to return GP_ERROR_NOT_SUPPORTED, which pgphoto surfaces as
@@ -7272,16 +7327,37 @@ camera_pentax_capture_internal (Camera *camera, CameraFilePath *path,
 		params->pentax.capture_output_pending = 1;
 	if (bulb_action_finalize)
 		ptpres = PTP_RC_OK;
+	else if (software_seconds) {
+		ptpres = pentax_run_software_bulb (params, context, focus_mode,
+			software_seconds, &software_stopped);
+		if (software_stopped) {
+			fprintf (stderr, "[pentax] capture=%llu software-bulb=%us stop=0x%04x\n",
+				capture_id, software_seconds, ptpres);
+			if (ptpres != PTP_RC_OK && ptpres != PTP_RC_CaptureAlreadyTerminated &&
+			    !pentax_capture_initiate_response_ambiguous (ptpres)) {
+				params->pentax.recovery_required = 1;
+				ret = translate_ptp_result (ptpres);
+				goto out;
+			}
+			/* Same post-stop candidate reconciliation as a wheel stop.
+			 * Do not issue a second termination in error cleanup. */
+			bulb_action_finalize = 1;
+			pre_capture_conditions_known = 0;
+			ptpres = PTP_RC_OK;
+		}
+	}
 	else if (bulb_action_start)
 		ptpres = pentax_initiate_experimental_held_capture (params,
 			focus_mode);
 	else
 		ptpres = pentax_initiate_camera_timed_capture (params, focus_mode);
-	fprintf (stderr, "[pentax] capture=%llu boundary=initiate-return ptp=0x%04x\n",
-		capture_id, ptpres);
-	fflush (stderr);
-	GP_LOG_D ("pentax-capture[%llu]: InitiateCapture returned 0x%04x",
-		capture_id, ptpres);
+	if (!software_stopped) {
+		fprintf (stderr, "[pentax] capture=%llu boundary=initiate-return ptp=0x%04x\n",
+			capture_id, ptpres);
+		fflush (stderr);
+		GP_LOG_D ("pentax-capture[%llu]: InitiateCapture returned 0x%04x",
+			capture_id, ptpres);
+	}
 	if (!bulb_action_finalize && ptpres != PTP_RC_OK) {
 		ret = translate_ptp_result (ptpres);
 		/* Same reasoning as the AF path: a StoreFull rejection means the body's card

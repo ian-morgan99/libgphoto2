@@ -9511,7 +9511,7 @@ _get_Pentax_Conditions (CONFIG_GET_ARGS)
 		"user-mode-raw=%u; "
 		"drive-mode-raw=%u; ISO=%u; exposure-step=%u; open-av-num=%u; "
 		"shooting=%s; processing=%s; task-changing=%s; Tv-changeable=%s; "
-		"bulb-timer=%s; bulb-seconds=%u/%u; aperture=%u/%u; "
+		"bulb-timer=%s; bulb-seconds=%u/%u; software-bulb=%s; aperture=%u/%u; "
 		"exposure-comp=%d/%u; astrotracer3-capable=%s; "
 		"astro-shift=%s; astro-movement-failed=%s; astro-time-too-long=%s; "
 		"astro-limit=%s%u; gps-state=%u; af-mode=%u",
@@ -9528,6 +9528,7 @@ _get_Pentax_Conditions (CONFIG_GET_ARGS)
 		(conditions.capability_flags & PENTAX_CONDITION_CAN_CHANGE_TV) ? "yes" : "no",
 		(conditions.capability_flags & PENTAX_CONDITION_BULB_TIMER) ? "yes" : "no",
 		conditions.bulb_timer_seconds, conditions.bulb_timer_denominator,
+		pentax_software_bulb (params->pentax.model_no, params->pentax.usb_product, &conditions) ? "yes" : "no",
 		conditions.aperture_numerator, conditions.aperture_denominator,
 		conditions.exposure_comp_numerator,
 		conditions.exposure_comp_denominator,
@@ -9735,6 +9736,20 @@ _get_Pentax_DirectShutter (CONFIG_GET_ARGS)
 			return result;
 		if (conditions.capability_flags & PENTAX_CONDITION_TASK_CHANGING)
 			return GP_ERROR_CAMERA_BUSY;
+		if (pentax_software_bulb (params->pentax.model_no, params->pentax.usb_product, &conditions)) {
+			char label[24], selected[24] = "00:01";
+			CR (gp_widget_new (GP_WIDGET_RADIO, _(menu->label), widget));
+			CR (gp_widget_set_name (*widget, menu->name));
+			for (i = 0; i < PENTAX_SOFTWARE_BULB_CHOICES; i++) {
+				unsigned int secs = pentax_software_seconds (i);
+				snprintf (label, sizeof (label), "%02u:%02u", secs / 60, secs % 60);
+				CR (gp_widget_add_choice (*widget, label));
+				if (secs == params->pentax.software_bulb_seconds)
+					strcpy (selected, label);
+			}
+			return gp_widget_set_value (*widget, selected);
+		}
+		params->pentax.software_bulb_seconds = 0;
 		if (pentax_locked_bulb (params->pentax.model_no, params->pentax.usb_product, &conditions)) {
 			char current[24] = "Bulb";
 			unsigned int secs = conditions.bulb_timer_seconds;
@@ -9923,6 +9938,60 @@ _pentax_wait_for_idle (PTPParams *params, PentaxConditions *conditions)
 	}
 	return GP_ERROR_TIMEOUT;
 }
+
+#ifdef LIBGPHOTO2_ENABLE_PENTAX_RESEARCH_CAPTURE
+/* Explicit research action only. IT2 GreenBtn_Click sends one interrupt.
+ * A successful response alone has never proved the timer changed. */
+static int
+_get_Pentax_BulbTimerProbe (CONFIG_GET_ARGS)
+{
+	PTPParams *params = &camera->pl->params;
+	int off = 0;
+
+	if (params->pentax.model_no != PENTAX_MODEL_K1_MARK_II ||
+	    params->pentax.usb_product != 0x0183 || !params->pentax.vendor_mode_enabled)
+		return GP_ERROR_NOT_SUPPORTED;
+	CR (gp_widget_new (GP_WIDGET_TOGGLE, _(menu->label), widget));
+	CR (gp_widget_set_name (*widget, menu->name));
+	return gp_widget_set_value (*widget, &off);
+}
+
+static int
+_put_Pentax_BulbTimerProbe (CONFIG_PUT_ARGS)
+{
+	PTPParams *params = &camera->pl->params;
+	PentaxConditions before, after;
+	int requested = 0;
+	uint16_t response;
+
+	CR (gp_widget_get_value (widget, &requested));
+	if (requested != 1 || params->pentax.model_no != PENTAX_MODEL_K1_MARK_II ||
+	    params->pentax.usb_product != 0x0183 || !params->pentax.vendor_mode_enabled ||
+	    !ptp_operation_issupported (params, PTP_OC_PENTAX_InterruptFunction))
+		return GP_ERROR_NOT_SUPPORTED;
+	if (params->inliveview || params->pentax.bulb_action_active ||
+	    params->pentax.bulb_action_timed_fallback || params->pentax.recovery_required ||
+	    params->pentax.capture_output_pending ||
+	    params->pentax.transfer_state != PTP_PENTAX_TRANSFER_IDLE)
+		return GP_ERROR_CAMERA_BUSY;
+	CR (_pentax_readiness_preflight (params, &before));
+	if (before.exposure_mode != PENTAX_EXP_MODE_BULB ||
+	    !(before.capability_flags & PENTAX_CONDITION_BULB_TIMER))
+		return GP_ERROR_NOT_SUPPORTED;
+	*alreadyset = 1;
+	response = ptp_pentax_interrupt (params);
+	GP_LOG_D ("K-1 II Green probe: timer on, response 0x%04x", response);
+	if (response != PTP_RC_OK)
+		return translate_ptp_result (response);
+	usleep (100000);
+	CR (_pentax_readiness_preflight (params, &after));
+	if (after.exposure_mode != before.exposure_mode ||
+	    !pentax_software_bulb (params->pentax.model_no, params->pentax.usb_product, &after))
+		return GP_ERROR_NOT_SUPPORTED;
+	params->pentax.software_bulb_seconds = 0;
+	return GP_OK;
+}
+#endif
 
 /* Name the capability bit a write was refused on.  Without this, every refusal
  * below reports the same bare GP_ERROR_NOT_SUPPORTED (-6), which is
@@ -12322,6 +12391,25 @@ _put_Pentax_DirectShutter (CONFIG_PUT_ARGS)
 	result = _pentax_readiness_preflight (params, &conditions);
 	if (result < GP_OK)
 		return result;
+	if (pentax_software_bulb (params->pentax.model_no, params->pentax.usb_product, &conditions)) {
+		const char *name = NULL, *selected = NULL;
+		unsigned int i;
+		CR (gp_widget_get_name (widget, &name));
+		if (name && !strcmp (name, "shutterspeed")) {
+			CR (gp_widget_get_value (widget, &selected));
+			for (i = 0; i < PENTAX_SOFTWARE_BULB_CHOICES; i++) {
+				char label[24];
+				unsigned int secs = pentax_software_seconds (i);
+				snprintf (label, sizeof (label), "%02u:%02u", secs / 60, secs % 60);
+				if (selected && !strcmp (selected, label)) {
+					params->pentax.software_bulb_seconds = secs;
+					*alreadyset = 1;
+					return GP_OK;
+				}
+			}
+			return GP_ERROR_BAD_PARAMETERS;
+		}
+	}
 	if (pentax_locked_bulb (params->pentax.model_no, params->pentax.usb_product, &conditions)) {
 		const char *name = NULL;
 		if (gp_widget_get_name (widget, &name) < GP_OK || !name || strcmp (name, "pentaxdirectshutter"))
@@ -15090,6 +15178,9 @@ static struct submenu camera_actions_menu[] = {
 	{ N_("Bulb Mode"),                      "bulb",             PTP_DPC_SONY_RequestOneShooting,PTP_VENDOR_SONY,   0,       _get_Sony_Bulb,                 _put_Sony_Bulb },
 	{ N_("Bulb Mode"),                      "bulb",             0,  PTP_VENDOR_CANON,   PTP_OC_CANON_EOS_BulbStart,         _get_Canon_EOS_Bulb,            _put_Canon_EOS_Bulb },
 	{ N_("Bulb Mode"),                      "bulb",             0,  PTP_VENDOR_NIKON,   PTP_OC_NIKON_TerminateCapture,      _get_Nikon_Bulb,                _put_Nikon_Bulb },
+#ifdef LIBGPHOTO2_ENABLE_PENTAX_RESEARCH_CAPTURE
+	{ N_("K-1 II Green Button Bulb Timer Probe"), "pentaxbulbtimerprobe", 0, PTP_VENDOR_PENTAX, PTP_OC_PENTAX_InterruptFunction, _get_Pentax_BulbTimerProbe, _put_Pentax_BulbTimerProbe },
+#endif
 	{ N_("Bulb Mode"),                      "bulb",             0,  PTP_VENDOR_PENTAX,  PTP_OC_PENTAX_TerminateCapture,      _get_Pentax_Bulb,              _put_Pentax_Bulb },
 	{ N_("Bulb Mode"),                      "bulb",             0,  PTP_VENDOR_GP_OLYMPUS_OMD, PTP_OC_OLYMPUS_OMD_Capture,  _get_Olympus_OMD_Bulb,          _put_Olympus_OMD_Bulb },
 	{ N_("Bulb Mode"),                      "bulb",             0,  PTP_VENDOR_FUJI,    PTP_OC_InitiateCapture,             _get_Fuji_Bulb,                 _put_Fuji_Bulb },

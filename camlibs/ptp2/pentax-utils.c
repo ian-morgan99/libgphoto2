@@ -100,6 +100,31 @@ pentax_exposure_mode_name (uint32_t exposure_mode)
 	}
 }
 
+/* Host presets, not camera properties. 1..30, 35..120, 150..600. */
+unsigned int
+pentax_software_seconds (unsigned int index)
+{
+	if (index < 30) return index + 1;
+	if (index < 48) return 35 + (index - 30) * 5;
+	if (index < PENTAX_SOFTWARE_BULB_CHOICES) return 150 + (index - 48) * 30;
+	return 0;
+}
+
+int
+pentax_software_bulb (uint32_t model, uint16_t product, const PentaxConditions *conditions)
+{
+#ifdef LIBGPHOTO2_ENABLE_PENTAX_RESEARCH_CAPTURE
+	return model == PENTAX_MODEL_K1_MARK_II && product == 0x0183 &&
+		(conditions->exposure_mode == PENTAX_EXP_MODE_BULB ||
+		 conditions->exposure_mode == PENTAX_EXP_MODE_BULB_LENS) &&
+		!(conditions->capability_flags & (PENTAX_CONDITION_BULB_TIMER |
+		 PENTAX_CONDITION_TASK_CHANGING));
+#else
+	(void) model; (void) product; (void) conditions;
+	return 0;
+#endif
+}
+
 int
 pentax_locked_bulb (uint32_t model, uint16_t product, const PentaxConditions *conditions)
 {
@@ -1640,8 +1665,12 @@ pentax_jpeg_bounds (const unsigned char *data, size_t size,
 			*length = p + 2 - start;
 			return GP_OK;
 		}
-		/* TEM, RSTn and SOI carry no payload; only EOI ends the frame. */
-		if ((marker == 0x01) || (marker == 0xd8) ||
+		/* Another top-level SOI before EOI means the first frame was
+		 * incomplete. APP segments (including EXIF thumbnails) are
+		 * skipped by length and cannot reach this branch. */
+		if (marker == 0xd8)
+			return GP_ERROR_CORRUPTED_DATA;
+		if ((marker == 0x01) ||
 		    ((marker >= 0xd0) && (marker <= 0xd7))) {
 			p += 2;
 			continue;

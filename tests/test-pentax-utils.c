@@ -135,6 +135,21 @@ main (void)
 	conditions.exposure_mode = PENTAX_EXP_MODE_BULB;
 	conditions.capability_flags = PENTAX_CONDITION_BULB_TIMER;
 	CHECK (pentax_locked_bulb (PENTAX_MODEL_K1_MARK_II, 0x0183, &conditions));
+	CHECK (!pentax_software_bulb (PENTAX_MODEL_K1_MARK_II, 0x0183, &conditions));
+	{
+		unsigned int i;
+		for (i = 1; i < PENTAX_SOFTWARE_BULB_CHOICES; i++)
+			CHECK (pentax_software_seconds (i) > pentax_software_seconds (i - 1));
+		CHECK (pentax_software_seconds (0) == 1);
+		CHECK (pentax_software_seconds (63) == 600);
+		CHECK (!pentax_software_seconds (64));
+	}
+	conditions.capability_flags = 0;
+#ifdef LIBGPHOTO2_ENABLE_PENTAX_RESEARCH_CAPTURE
+	CHECK (pentax_software_bulb (PENTAX_MODEL_K1_MARK_II, 0x0183, &conditions));
+#endif
+	CHECK (!pentax_software_bulb (PENTAX_MODEL_K3_MARK_III, 0x0189, &conditions));
+	conditions.capability_flags = PENTAX_CONDITION_BULB_TIMER;
 	CHECK (!pentax_locked_bulb (PENTAX_MODEL_K3_MARK_III, 0x0189, &conditions));
 	CHECK (!pentax_locked_bulb (PENTAX_MODEL_K1_MARK_II, 0x0182, &conditions));
 	conditions.capability_flags |= PENTAX_CONDITION_CAN_CHANGE_TV;
@@ -1197,6 +1212,18 @@ main (void)
 			CHECK (pentax_jpeg_bounds (stuffed_jpeg, sizeof (stuffed_jpeg),
 				&jpeg_offset, &jpeg_length) == GP_OK);
 			CHECK ((jpeg_offset == 0) && (jpeg_length == sizeof (stuffed_jpeg)));
+		}
+		/* A truncated scan followed by a new frame must not borrow its EOI. */
+		{
+			const unsigned char spliced[] = {
+				0xff, 0xd8, 0xff, 0xda, 0x00, 0x08, 0x01, 0x00,
+				0x00, 0x00, 0x00, 0x00, 0x11,
+				0xff, 0xd8, 0xff, 0xda, 0x00, 0x08, 0x01, 0x00,
+				0x00, 0x00, 0x00, 0x00, 0x22, 0xff, 0xd9
+			};
+			CHECK (pentax_jpeg_bounds (spliced, sizeof (spliced),
+				&jpeg_offset, &jpeg_length) == GP_ERROR_CORRUPTED_DATA);
+			CHECK (!jpeg_offset && !jpeg_length);
 		}
 		/* Two frames in one buffer: only the first is in bounds. */
 		{
