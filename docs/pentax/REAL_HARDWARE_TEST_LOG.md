@@ -1,5 +1,9 @@
 # Pentax real-hardware test log
 
+## K-3 III 2.20 · 27 December 2026
+
+[PC USB evidence](evidence/2026-12-27/k3iii-usb/SUMMARY.md) for 9243c10e4. Bracketing descriptor lifetime and four empty Custom Image menus fixed. Four physical harness checks, restored settings, one unpacked DNG and post-shot preview passed. No outstanding restoration. Polaris integration and other bodies pending.
+
 ## K-1 II 2.51 locked Bulb · 22 December 2026
 
 Physical PC USB 25fb:0183, firmware 2.51. Raw mode 9, Tv-changeable=no, timer 20/1. Driver 825d999b6 advertised a writable 1/800 and 56 entries including 00:00. This change returns read-only 00:20 as the only shutterspeed choice. The separate pentaxdirectshutter diagnostic still exposes 1/800. No shutter write attempted.

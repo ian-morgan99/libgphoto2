@@ -1,0 +1,91 @@
+UTC start
+Sun Dec 27 22:11:55 UTC 2026
+Final host SHA-256
+8d9633359e90f619c1ef47483e89e001d066deb2ef87d359ed247592a748dffb  ptp2.so
+94727174b6b8200472cbeb80b6fe72442f443ac45e1ac60109873ba74d80e1d4  usb1.so
+8b428f23ae72b2825811511170324eb402a2fcd1d9d4dd181b773dd214c02fbf  libgphoto2.so
+95d059264ca63360e07b57eadf0d805dc65ffd4f375b6e5a3b1b32f4a32cc31b  libgphoto2_port.so
+33/37 libgphoto2:test-pentax-aperture-alias             OK              0.51s
+Ok:                37
+Fail:              0
+tests/test_pentax_ptp_pc_transport.py ..k3iii iso original=100 requested=400
+k3iii iso applied=400
+k3iii iso final=100
+.k3iii aperture original=f/2.8 requested=f/4
+k3iii aperture applied=f/4
+k3iii aperture final=f/2.8
+====================== 4 passed, 10 deselected in 13.30s =======================
+shutterspeed 16/10 expected 16/10
+shutterspeed 1/3200 expected 1/3200
+shutterspeed 16/10 expected 16/10
+iso 100 expected 100
+iso 12800 expected 12800
+iso 100 expected 100
+exposurecompensation 0 expected 0
+exposurecompensation 0.3 expected 0.3
+exposurecompensation 0 expected 0
+whitebalance multi-auto expected multi-auto
+whitebalance daylight expected daylight
+whitebalance multi-auto expected multi-auto
+Bracket only build
+stage=initial widget=16/10 conditions_shutter=16/10
+stage=target widget=1/16000 set_result=0 conditions_shutter=1/16000 check_result=0 reads=1
+stage=restore widget=16/10 set_result=0 conditions_shutter=16/10 check_result=0 reads=1
+shutter_roundtrip=pass cleanup=ok
+completed_frames=10 cleanup=ok
+elapsed 8.17
+Final build
+Sun Dec 27 22:19:59 UTC 2026
+Sun Dec 27 22:20:07 UTC 2026
+[pentax] capture=1 boundary=camlib-enter transfer=0 recovery=1 output_pending=0
+[pentax] capture=1 boundary=preconditions-enter
+[pentax] capture=1 boundary=preconditions-return ptp=0x2001 size=576
+[pentax] capture=1 boundary=initiate-enter focus=2 companions=0
+[pentax] capture=1 boundary=initiate-return ptp=0x2001
+completed_frames=5 cleanup=ok
+elapsed 6.50
+/main/status/pentaxbracketstep
+Label: Pentax Exposure Bracketing Step
+Readonly: 0
+Type: RADIO
+Current: 2.0
+Choice: 0 5.0
+Choice: 1 4.7
+Choice: 2 4.3
+Choice: 3 4.0
+Choice: 4 3.7
+Choice: 5 3.3
+Choice: 6 3.0
+Choice: 7 2.7
+Choice: 8 2.3
+Choice: 9 2.0
+Choice: 10 1.7
+Choice: 11 1.3
+Choice: 12 1.0
+Choice: 13 0.7
+Choice: 14 0.3
+END
+/main/other/d024
+Label: PTP Property 0xd024
+Readonly: 1
+Type: TEXT
+Current: 0
+END
+/main/other/d025
+Label: PTP Property 0xd025
+Readonly: 1
+Type: TEXT
+Current: 0
+END
+/main/other/d026
+Label: PTP Property 0xd026
+Readonly: 1
+Type: TEXT
+Current: 0
+END
+/main/other/d02c
+Label: PTP Property 0xd02c
+Readonly: 1
+Type: TEXT
+Current: 0
+END

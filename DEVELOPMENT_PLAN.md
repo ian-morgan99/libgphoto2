@@ -1,5 +1,9 @@
 # Pentax support: executable development plan
 
+## K-3 III 2.20 · 27 December 2026
+
+[PC USB evidence](docs/pentax/evidence/2026-12-27/k3iii-usb/SUMMARY.md) for 9243c10e4. Bracketing descriptor lifetime and four empty Custom Image menus fixed. Four physical harness checks, restored settings, one unpacked DNG and post-shot preview passed. No outstanding restoration. Polaris integration and other bodies pending.
+
 ## K-1 II 2.51 locked Bulb · 22 December 2026
 
 Physical PC test passed for the locked 20 s timer. Next measure the extra conditions read during preview and check M → B → M on the physical dial before adopting the change on Polaris. Keep K-3 III writable timers separate. No physical capture or duration claim.
