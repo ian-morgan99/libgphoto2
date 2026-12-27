@@ -10828,15 +10828,18 @@ _get_Pentax_BracketStep (CONFIG_GET_ARGS)
 		have_enum = 1;
 	result = _pentax_u8_prop_get (params,
 		PTP_DPC_PENTAX_ExposureBracketingStep, &cur);
-	ptp_free_devicepropdesc (&desc);
-	if (result < GP_OK)
+	if (result < GP_OK) {
+		ptp_free_devicepropdesc (&desc);
 		return result;
+	}
 	gp_widget_new (GP_WIDGET_RADIO, _(menu->label), widget);
 	gp_widget_set_name (*widget, menu->name);
 	if (have_enum) {
 		for (i = 0; i < desc.FORM.Enum.NumberOfValues; i++) {
-			snprintf (buf, sizeof (buf), "%.1f",
-				desc.FORM.Enum.SupportedValue[i].u8 / 10.0);
+			uint8_t step = desc.FORM.Enum.SupportedValue[i].u8;
+			if (!step) /* IT2 RefreshExpBracketStepList skips zero. */
+				continue;
+			snprintf (buf, sizeof (buf), "%.1f", step / 10.0);
 			gp_widget_add_choice (*widget, buf);
 		}
 	} else {
@@ -10848,12 +10851,12 @@ _get_Pentax_BracketStep (CONFIG_GET_ARGS)
 			gp_widget_add_choice (*widget, buf);
 		}
 	}
+	/* SupportedValue belongs to desc until the labels have been copied. */
+	ptp_free_devicepropdesc (&desc);
 	snprintf (buf, sizeof (buf), "%.1f", cur / 10.0);
-	if (gp_widget_add_choice (*widget, buf) != GP_OK)
-		gp_widget_set_value (*widget, buf); /* unknown current value */
-	else
-		gp_widget_set_value (*widget, buf);
-	return GP_OK;
+	if (cur)
+		gp_widget_add_choice (*widget, buf);
+	return gp_widget_set_value (*widget, buf);
 }
 
 static int
@@ -16004,6 +16007,27 @@ _confname_matches (const char *confname, const char *menu_name, const char *entr
 		!strcmp (_confname_leaf (confname), entry_name);
 }
 
+/* K-3 III 2.20 advertises writable Custom Image properties with no
+ * choices in some image modes. Keep the raw value available for diagnostics
+ * without bypassing the named controls through the generic Other section. */
+static int
+pentax_empty_ci_enum (const PTPParams *params, const PTPDevicePropDesc *dpd)
+{
+	if (!params->pentax.supported_model || !params->pentax.vendor_mode_enabled ||
+	    params->pentax.model_no != PENTAX_MODEL_K3_MARK_III ||
+	    dpd->FormFlag != PTP_DPFF_Enumeration || dpd->FORM.Enum.NumberOfValues)
+		return 0;
+	switch (dpd->DevicePropCode) {
+	case PTP_DPC_PENTAX_CustomImageFilterEffect:
+	case PTP_DPC_PENTAX_CustomImageMonotoneToning:
+	case PTP_DPC_PENTAX_CustomImageToning:
+	case PTP_DPC_PENTAX_CustomImageCrossProcess:
+		return 1;
+	default:
+		return 0;
+	}
+}
+
 /*
  * Can do 3 things:
  * - get the whole widget dialog tree (confname = NULL, list = NULL, widget = rootwidget)
@@ -16345,7 +16369,11 @@ _get_config (Camera *camera, const char *confname, CameraWidget **outwidget, Cam
 			}
 			break;
 		case PTP_DPFF_Enumeration:
-			type = GP_WIDGET_MENU;
+			if (pentax_empty_ci_enum (params, &dpd)) {
+				type = GP_WIDGET_TEXT;
+				dpd.GetSet = PTP_DPGS_Get;
+			} else
+				type = GP_WIDGET_MENU;
 			break;
 		default:
 			type = GP_WIDGET_TEXT;
@@ -16774,6 +16802,10 @@ _set_config (Camera *camera, const char *confname, CameraWidget *window, GPConte
 		ret = ptp_generic_getdevicepropdesc (params,propid,&dpd);
 		if (ret != PTP_RC_OK)
 			continue;
+		if (pentax_empty_ci_enum (params, &dpd)) {
+			ptp_free_devicepropdesc (&dpd);
+			return GP_ERROR_NOT_SUPPORTED;
+		}
 		if (dpd.GetSet != PTP_DPGS_GetSet) {
 			gp_context_error (context, _("Sorry, the property '%s' / 0x%04x is currently read-only."), _(label), propid);
 			return GP_ERROR_NOT_SUPPORTED;

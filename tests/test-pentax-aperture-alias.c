@@ -74,6 +74,27 @@ send_idle_conditions (PTPParams *params, PTPContainer *request, PTPDataHandler *
 	return handler->putfunc (params, handler->priv, sizeof (conditions), conditions);
 }
 
+/* K-3 III 2.20, 0xd015, USB 2026-12-27. Only the two reads are allowed. */
+static uint16_t
+bracket_request (PTPParams *params, PTPContainer *request, int phase)
+{
+	(void) params;
+	(void) phase;
+	return request->Param1 == PTP_DPC_PENTAX_ExposureBracketingStep &&
+		(request->Code == PTP_OC_GetDevicePropDesc ||
+		 request->Code == PTP_OC_GetDevicePropValue) ? PTP_RC_OK : PTP_RC_GeneralError;
+}
+
+static uint16_t
+bracket_data (PTPParams *params, PTPContainer *request, PTPDataHandler *handler)
+{
+	unsigned char desc[] = {0x15, 0xd0, 2, 0, 1, 0, 20, 2, 15, 0,
+		50, 47, 43, 40, 37, 33, 30, 27, 23, 20, 17, 13, 10, 7, 3};
+	if (request->Code == PTP_OC_GetDevicePropDesc)
+		return handler->putfunc (params, handler->priv, sizeof (desc), desc);
+	return handler->putfunc (params, handler->priv, 1, desc + 6);
+}
+
 static uint16_t
 respond_ok (PTPParams *params, PTPContainer *response)
 {
@@ -423,6 +444,65 @@ main (void)
 		gp_widget_free (control);
 	}
 	allow_conditions = 0;
+	params->pentax.model_no = PENTAX_MODEL_K3_MARK_III;
+	params->sendreq_func = bracket_request;
+	params->getdata_func = bracket_data;
+	{
+		CameraWidget *step = NULL;
+		const char *label;
+		static const char *expected[] = {
+			"5.0", "4.7", "4.3", "4.0", "3.7", "3.3", "3.0", "2.7",
+			"2.3", "2.0", "1.7", "1.3", "1.0", "0.7", "0.3"
+		};
+		CHECK (get_single (cam, "pentaxbracketstep", &step, context) == GP_OK && step);
+		CHECK (gp_widget_count_choices (step) == 15);
+		for (int i = 0; i < 15; ++i) {
+			CHECK (gp_widget_get_choice (step, i, &label) == GP_OK);
+			CHECK (!strcmp (label, expected[i]));
+		}
+		CHECK (gp_widget_get_value (step, &label) == GP_OK && !strcmp (label, "2.0"));
+		gp_widget_free (step);
+	}
+	/* Empty CI descriptors still surface via /main/other. Simulate the
+	 * K-3 III response and a non-Pentax device with the same numeric ID. */
+	{
+		uint16_t code = PTP_DPC_PENTAX_CustomImageFilterEffect;
+		PTPDevicePropDesc saved = params->dpd_cache.val[0];
+		PTPDevicePropDesc empty = {0};
+		empty.DevicePropCode = code;
+		empty.DataType = PTP_DTC_UINT8;
+		empty.FormFlag = PTP_DPFF_Enumeration;
+		empty.GetSet = PTP_DPGS_GetSet;
+		empty.timestamp = time (NULL);
+		params->dpd_cache.val[0] = empty;
+		params->deviceinfo.DeviceProps = &code;
+		params->deviceinfo.DeviceProps_len = 1;
+		for (int pentax = 0; pentax <= 1; ++pentax) {
+			CameraWidget *raw = NULL;
+			int ro;
+			const char *current;
+			/* The physical K-3 III reports Microsoft's MTP extension ID. */
+			params->deviceinfo.VendorExtensionID = pentax ? PTP_VENDOR_MICROSOFT : PTP_VENDOR_CANON;
+			params->pentax.supported_model = pentax;
+			params->pentax.vendor_mode_enabled = pentax;
+			CHECK (get_single (cam, "d024", &raw, context) == GP_OK && raw);
+			CHECK (gp_widget_get_type (raw, &wtype) == GP_OK);
+			CHECK (wtype == (pentax ? GP_WIDGET_TEXT : GP_WIDGET_MENU));
+			CHECK (gp_widget_get_readonly (raw, &ro) == GP_OK && ro == pentax);
+			CHECK (gp_widget_get_value (raw, &current) == GP_OK && !strcmp (current, "0"));
+			if (pentax) {
+				CHECK (gp_widget_set_value (raw, "1") == GP_OK);
+				CHECK (setter.set (cam, "d024", raw, context) == GP_ERROR_NOT_SUPPORTED);
+			}
+			gp_widget_free (raw);
+		}
+		params->deviceinfo.DeviceProps = NULL;
+		params->deviceinfo.DeviceProps_len = 0;
+		params->dpd_cache.val[0] = saved;
+		params->deviceinfo.VendorExtensionID = PTP_VENDOR_PENTAX;
+	}
+	params->sendreq_func = reject_request;
+	params->getdata_func = send_idle_conditions;
 	params->pentax.model_no = 0;
 
 	/* K-1 II firmware can omit 0x5005 from DeviceInfo.  The public
