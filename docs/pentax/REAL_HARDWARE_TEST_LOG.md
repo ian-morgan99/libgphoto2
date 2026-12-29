@@ -1687,3 +1687,7 @@ No exposure, focus command or change to restore. See the
 ## 2026-12-29 · K-1 II on Polaris, direct packaged CLI, v143
 
 Source c87396031, product 0183. PC exception for this investigation only. Pre-enable GetAllConditions returned 0x2017, vendor enable succeeded, then the 576-byte conditions read succeeded. Before and after, Bulb, 20/1, timer on, Tv locked, ISO 12800. One explicit timer probe returned -110 before any 0x9013 transfer. No capture or focus. Control service restored and preview off. [Trace](https://github.com/ian-morgan99/benro-polaris-firmware-patcher/tree/a895a9f/docs/evidence/k1ii-v143-green-20261229). Direct PC and corrected hardware result pending.
+
+## 2026-12-29 · v144 deployed K-1 II diagnostic, bb692aaf1
+
+[Trace and receipt](https://github.com/ian-morgan99/benro-polaris-firmware-patcher/tree/main/docs/evidence/v144-green). One 0x9013 reached the camera, response 0x2001. The timer remained on, 20/1, Tv locked and ISO 100 in a fresh read. Verification returned -6 as intended. No repeat, capture or focus. After direct CLI exit, a USB claim failure (-53) required the packaged restart helper. Restored 286 ready and preview off. 12 complete frames in a seven-second trial. PC qualification pending.
