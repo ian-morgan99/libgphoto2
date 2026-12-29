@@ -59,6 +59,7 @@ typedef int (*cam_set_single_config_fn)(Camera *camera, const char *confname,
 
 static int wire_requests;
 #ifdef LIBGPHOTO2_ENABLE_PENTAX_RESEARCH_CAPTURE
+static int unsafe_sample, condition_reads;
 static int bulb_fixture, timer_enabled, green_count, apply_green, unexpected;
 #endif
 
@@ -103,6 +104,8 @@ send_idle_conditions (PTPParams *params, PTPContainer *request, PTPDataHandler *
                 conditions[504] = timer_enabled ? 0x40 : 0;
                 conditions[272] = 20;
                 conditions[276] = 1;
+                if (++condition_reads == unsafe_sample)
+                        conditions[36] = 1; /* outstanding candidate */
         }
 #endif
         return handler->putfunc (params, handler->priv, sizeof (conditions), conditions);
@@ -385,10 +388,37 @@ main (void)
                 CHECK (gp_widget_set_value (probe, &on) == GP_OK);
                 CHECK (set_single (cam, "pentaxbulbtimerprobe", probe, context) < GP_OK);
                 CHECK (timer_enabled && green_count == 1);
+                /* v143: unreadable before vendor enable. A generic recovery
+                 * flag alone must never grant a Green attempt. */
+                params->pentax.recovery_required = 1;
+                params->pentax.recovery_conditions_unreadable = 1;
+                CHECK (gp_widget_set_changed (probe, 1) == GP_OK);
+                CHECK (set_single (cam, "pentaxbulbtimerprobe", probe, context) == GP_ERROR_CAMERA_BUSY);
+                CHECK (green_count == 1);
+                params->pentax.green_pre_enable_unknown = 1;
+                params->pentax.capture_output_pending = 1;
+                CHECK (gp_widget_set_changed (probe, 1) == GP_OK);
+                CHECK (set_single (cam, "pentaxbulbtimerprobe", probe, context) == GP_ERROR_CAMERA_BUSY);
+                params->pentax.capture_output_pending = 0;
+                params->pentax.green_pre_enable_unknown = 1;
+                params->inliveview = 1;
+                CHECK (gp_widget_set_changed (probe, 1) == GP_OK);
+                CHECK (set_single (cam, "pentaxbulbtimerprobe", probe, context) == GP_ERROR_CAMERA_BUSY);
+                params->inliveview = 0;
+                params->pentax.green_pre_enable_unknown = 1;
+                unsafe_sample = 2;
+                condition_reads = 0;
+                CHECK (gp_widget_set_changed (probe, 1) == GP_OK);
+                CHECK (set_single (cam, "pentaxbulbtimerprobe", probe, context) == GP_ERROR_CAMERA_BUSY);
+                CHECK (green_count == 1 && condition_reads == 2);
+                CHECK (!params->pentax.green_pre_enable_unknown);
+                unsafe_sample = 0;
+                params->pentax.green_pre_enable_unknown = 1;
                 apply_green = 1;
                 CHECK (gp_widget_set_changed (probe, 1) == GP_OK);
                 CHECK (set_single (cam, "pentaxbulbtimerprobe", probe, context) == GP_OK);
                 CHECK (!timer_enabled && green_count == 2);
+                CHECK (params->pentax.recovery_required && !params->pentax.green_pre_enable_unknown);
                 CHECK (gp_widget_set_changed (probe, 1) == GP_OK);
                 CHECK (set_single (cam, "pentaxbulbtimerprobe", probe, context) < GP_OK);
                 gp_widget_free (probe);

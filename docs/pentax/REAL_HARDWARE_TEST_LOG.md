@@ -1683,3 +1683,7 @@ Read-only recheck of main 825d999b67aeb27c33284421a630a9eaacfbf046.
 All five restored values persisted, body idle, live view off, battery 33%.
 No exposure, focus command or change to restore. See the
 [readback](evidence/2026-12-17/k3iii-usb/SUMMARY.md).
+
+## 2026-12-29 · K-1 II on Polaris, direct packaged CLI, v143
+
+Source c87396031, product 0183. PC exception for this investigation only. Pre-enable GetAllConditions returned 0x2017, vendor enable succeeded, then the 576-byte conditions read succeeded. Before and after, Bulb, 20/1, timer on, Tv locked, ISO 12800. One explicit timer probe returned -110 before any 0x9013 transfer. No capture or focus. Control service restored and preview off. [Trace](https://github.com/ian-morgan99/benro-polaris-firmware-patcher/tree/a895a9f/docs/evidence/k1ii-v143-green-20261229). Direct PC and corrected hardware result pending.

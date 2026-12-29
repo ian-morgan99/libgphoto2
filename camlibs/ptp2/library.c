@@ -6912,6 +6912,7 @@ camera_pentax_capture_internal (Camera *camera, CameraFilePath *path,
 		pentax_camera_transfer_timed_out
 	};
 
+	params->pentax.green_pre_enable_unknown = 0;
 	if (!params->pentax.vendor_mode_enabled)
 		return GP_ERROR_NOT_SUPPORTED;
 	fprintf (stderr, "[pentax] capture=%llu boundary=camlib-enter transfer=%d recovery=%d output_pending=%d\n",
@@ -11959,6 +11960,8 @@ pentax_reconcile_reused_session (PTPParams *params, GPContext *context)
 	unsigned int size = 0;
 	PTPPropValue value;
 	int live_view_idle = 0;
+	uint16_t conditions_rc;
+
 	/* positive_evidence: some observation positively showed another owner or an
 	 * outstanding output (live view active, unsafe activity flags, an active
 	 * exposure, a pending transfer candidate). conditions_unknown: GetAllConditions
@@ -11968,6 +11971,7 @@ pentax_reconcile_reused_session (PTPParams *params, GPContext *context)
 	int conditions_unknown = 0;
 	PentaxReconcileDecision decision = PENTAX_RECONCILE_UNREADABLE;
 
+	params->pentax.green_pre_enable_unknown = 0;
 	GP_LOG_D ("Observing Pentax camera state at session initialization");
 	gp_context_status (context,
 		_("Observing Pentax camera state."));
@@ -12011,7 +12015,8 @@ pentax_reconcile_reused_session (PTPParams *params, GPContext *context)
 			"LV state not applicable", params->pentax.model_no);
 	}
 
-	if (PTP_RC_OK == ptp_pentax_get_all_conditions (params, &data, &size)) {
+	conditions_rc = ptp_pentax_get_all_conditions (params, &data, &size);
+	if (conditions_rc == PTP_RC_OK) {
 		uint32_t candidate = 0;
 
 		decision = pentax_reconcile_conditions (data, size, &candidate);
@@ -12045,6 +12050,15 @@ pentax_reconcile_reused_session (PTPParams *params, GPContext *context)
 			break;
 		}
 	} else {
+		/* IT2 Connect enables vendor mode before reading conditions.
+		 * Keep the recovery barrier, but distinguish the observed K-1 II
+		 * pre-enable refusal from a busy body or a transport failure. */
+		params->pentax.green_pre_enable_unknown =
+			conditions_rc == PTP_RC_UnknownVendorCode &&
+			params->pentax.model_no == PENTAX_MODEL_K1_MARK_II &&
+			params->pentax.usb_product == 0x0183 && live_view_idle &&
+			!positive_evidence && !params->pentax.vendor_mode_enabled &&
+			!params->pentax.recovery_required && !params->pentax.capture_output_pending;
 		GP_LOG_E ("reconciliation: GetAllConditions unreadable; "
 			"marking session recovery-required");
 		params->pentax.recovery_required = 1;

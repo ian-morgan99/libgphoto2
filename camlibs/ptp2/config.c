@@ -9963,14 +9963,22 @@ _put_Pentax_BulbTimerProbe (CONFIG_PUT_ARGS)
 	PentaxConditions before, after;
 	int requested = 0;
 	uint16_t response;
+	int recheck;
 
 	CR (gp_widget_get_value (widget, &requested));
 	if (requested != 1 || params->pentax.model_no != PENTAX_MODEL_K1_MARK_II ||
 	    params->pentax.usb_product != 0x0183 || !params->pentax.vendor_mode_enabled ||
 	    !ptp_operation_issupported (params, PTP_OC_PENTAX_InterruptFunction))
 		return GP_ERROR_NOT_SUPPORTED;
+	/* One explicit action only. The existing strict two-sample check below
+	 * must succeed after vendor enable, even if a prior status read passed.
+	 * Do not grant recovery to capture, focus or other settings. */
+	recheck = params->pentax.green_pre_enable_unknown &&
+		params->pentax.recovery_conditions_unreadable;
+	params->pentax.green_pre_enable_unknown = 0;
 	if (params->inliveview || params->pentax.bulb_action_active ||
-	    params->pentax.bulb_action_timed_fallback || params->pentax.recovery_required ||
+	    params->pentax.bulb_action_timed_fallback || params->pentax.vendor_mode_unknown ||
+	    (params->pentax.recovery_required && !recheck) ||
 	    params->pentax.capture_output_pending ||
 	    params->pentax.transfer_state != PTP_PENTAX_TRANSFER_IDLE)
 		return GP_ERROR_CAMERA_BUSY;

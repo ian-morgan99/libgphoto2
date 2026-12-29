@@ -1319,3 +1319,7 @@ Read-only recheck of main 825d999b67aeb27c33284421a630a9eaacfbf046.
 All five restored values persisted, body idle, live view off, battery 33%.
 No exposure, focus command or change to restore. See the
 [readback](docs/pentax/evidence/2026-12-17/k3iii-usb/SUMMARY.md).
+
+### 2026-12-29 · K-1 II Green timer recheck
+
+The direct packaged CLI trace and isolated driver replay are approved as the development baseline for this specific fix. Direct PC qualification is still owed. IT2 2.6.2.5 RemoteAssistant/MtpDevice.cs Connect 3582–3607 enables vendor mode before GetAllConditions. MainWindow.cs 6102 calls GreenButton at 3751, then MtpInterruptFunction at 5300 sends 0x9013 without data or arguments. IT2 ignores the result. Our explicit K-1 II action checks two fresh idle observations before and after, then requires timer-off readback. The only new case is a previously unarmed session whose initial conditions request returned UnknownVendorCode before vendor enable. Consume that allowance once. Preserve the capture recovery flag. No automatic Green press or generic PTP change. The K-3 III and other cameras are excluded. Test timer state, menu and recovery on the installed build before claiming a physical switch.

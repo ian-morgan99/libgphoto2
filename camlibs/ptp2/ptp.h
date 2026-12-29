@@ -4160,6 +4160,9 @@ struct _PTPParams {
 		 * demanded a readable session, so the two could never both hold and the
 		 * camera stayed dead until a reboot. */
 		int recovery_conditions_unreadable;
+		/* One explicit K-1 II Green probe may recheck a pre-enable 0x2017.
+		 * Never grants capture permission or clears recovery_required. */
+		int green_pre_enable_unknown;
 		/* A shutter was accepted, but its output has not been fully
 		 * transferred/finalized/published. Camera readiness alone cannot
 		 * discharge this obligation (Polaris issue #149). */
